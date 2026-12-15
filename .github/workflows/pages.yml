@@ -1,0 +1,47 @@
+name: Deploy Showcase to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # showcase assets (labs, demos, screenshots) live outside docs/ — stage them in
+      - name: Stage showcase assets
+        run: |
+          mkdir -p _pages/examples _pages/visual-labs
+          cp -r docs/* _pages/
+          cp -r examples/* _pages/examples/
+          cp -r visual-labs/* _pages/visual-labs/
+          cp -r _brand _pages/_brand
+          # fix relative asset roots: labs reference CDN only, gallery uses ../paths —
+          # rewrite ../examples & ../visual-labs to ./examples & ./visual-labs for pages
+          grep -rl '\.\./examples' _pages/visual-labs 2>/dev/null | xargs -r sed -i 's|\.\./examples|./examples|g' || true
+          grep -rl '\.\./visual-labs' _pages 2>/dev/null | xargs -r sed -i 's|\.\./visual-labs|./visual-labs|g' || true
+          grep -rl '\.\./docs' _pages/visual-labs 2>/dev/null | xargs -r sed -i 's|\.\./docs|./docs|g' || true
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _pages
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

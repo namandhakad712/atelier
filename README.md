@@ -1,15 +1,14 @@
 <p align="center">
-  <img src="docs/banner.png" alt="atelier — studio-grade explorable STEM labs" width="100%">
+  <img src="_brand/atelier-hero.svg" alt="atelier — studio-grade explorable STEM labs" width="100%">
 </p>
 
-<h1 align="center"></h1>
-
 <p align="center">
-  <a href="#install"><img alt="install" src="https://img.shields.io/badge/install-npx_skills_add-namandhakad712%2Fatelier-141414?style=flat-square"></a>
-  <a href="https://github.com/namandhakad712/atelier/actions/workflows/audit.yml"><img alt="Lab Audit" src="https://img.shields.io/github/actions/workflow/status/namandhakad712/atelier/audit.yml?branch=main&label=lab%20audit&style=flat-square"></a>
-  <img alt="version" src="https://img.shields.io/badge/version-2.0.0--tactile_E6311D?style=flat-square">
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-0F8A7B?style=flat-square"></a>
-  <a href="https://github.com/namandhakad712/atelier/discussions"><img alt="discussions" src="https://img.shields.io/badge/show_your_labs-discussions-1D4ED8?style=flat-square"></a>
+  <a href="https://skills.sh"><img alt="skills.sh" src="https://img.shields.io/badge/install-npx_skills_add-141414?style=flat-square"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-0F8A7B?style=flat-square"></a>
+  <img alt="zero-build" src="https://img.shields.io/badge/zero--build-single--file-E6311D?style=flat-square">
+  <img alt="60fps" src="https://img.shields.io/badge/60fps-iGPU--friendly-1D4ED8?style=flat-square">
+  <a href="https://github.com/namandhakad712/atelier/actions/workflows/audit.yml"><img alt="Lab Audit" src="https://img.shields.io/github/actions/workflow/status/namandhakad712/atelier/audit.yml?branch=main&label=audit&style=flat-square"></a>
+  <a href="https://namandhakad712.github.io/atelier/"><img alt="live showcase" src="https://img.shields.io/badge/live-showcase-7C3AED?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -20,9 +19,9 @@
 
 <p align="center">
   <a href="#install"><b>Install</b></a> ·
-  <a href="#-what-it-prevents">Why</a> ·
-  <a href="#-three-movements-three-labs">Examples</a> ·
-  <a href="#-how-a-lab-is-built">How it works</a> ·
+  <a href="#-generic-ai-slop-vs-atelier">Slop vs. Atelier</a> ·
+  <a href="#-watch-the-handles-move">Demos</a> ·
+  <a href="https://namandhakad712.github.io/atelier/"><b>Live showcase</b></a> ·
   <a href="#five-modes">Modes</a> ·
   <a href="#-the-audit-rig">Audit</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -36,56 +35,43 @@
 npx skills add namandhakad712/atelier
 ```
 
+Also installable as a Claude Code plugin: [`/plugin marketplace add namandhakad712/atelier`](.claude-plugin/marketplace.json).
 Works with **Claude Code · Cursor · Gemini CLI · Codex · Windsurf · Cline · Antigravity ·
-OpenCode · Roo · Trae · Copilot · Zed** — anywhere `SKILL.md` skills are read.
-Manual install: copy `skills/atelier/` into your harness's skills folder. No MCP server, no
-build step — the skill is markdown + one Node audit script.
-
-Then just talk to it:
+OpenCode · Roo · Trae · Copilot · Zed**. Manual install: copy `skills/` into your harness's
+skills folder. Three sub-skills ship together: **atelier** (build), **atelier-critique**
+(Before│After│Why auditor), **atelier-cad** (Sculta bridge).
 
 | You say | You get |
 |---|---|
 | *"visualize simple harmonic motion"* | mass–spring lab, phase portrait, ζ presets |
 | *"teach me VSEPR geometry"* | 3D drag-a-lobe workbench, repulsion solver |
 | *"explain Gauss's law interactively, in Hindi"* | lab that *speaks Hindi*, draggable survey sphere |
-| *"atelier: critique my-lab.html"* | 15-point rubric pass + P0/P1 patches |
+| *"atelier: critique my-lab.html"* | Before│After│Why table + P0/P1 patches |
 
-## 🚫 What it prevents
+## ⚔️ Generic AI slop vs. atelier
 
-LLM-generated visualizations fail in two opposite directions — **rigid templates** cause visual
-fatigue, **unconstrained prompts** cause distributional collapse. `atelier` locks the physics
-and frees the aesthetics:
+| | 🤖 Generic AI visualization | 🎨 atelier v2.0.1 |
+|---|---|---|
+| **Physics** | `y = Math.sin(t)` — breaks the moment you change a parameter | semi-implicit Euler / **RK4** at fixed sub-steps; drag into any regime and the real ODE answers |
+| **Proof** | none — trust the animation | live conservation readout in `tabular-nums` (E = K+U, ∮E·dA, ΣF) — drift means fix the solver, never the readout |
+| **Interaction** | passive picture; maybe a play button | 1–2 draggable scene handles, orbit-drag mutex, prediction-first challenge that auto-resolves |
+| **Controls** | raw unstyled `<input type=range>` | **Tactile Instrument Kit**: `--pct` gradient tracks, machined thumbs, glass panels |
+| **3D** | unlit `MeshStandardMaterial` under one light — 1998 OpenGL | `RoomEnvironment` + PMREM IBL, ACES filmic, `MeshPhysicalMaterial` clearcoat |
+| **Look** | Inter on white, centered gray boxes | 8 aesthetic movements × 4 layout topologies, committed per concept |
+| **Craft** | stops when the math works | 4-pass rendering, ≥ 2 extra-mile visualizers, Export Lab Card PNG — **enforced by the audit** |
 
-| 🔒 Hard invariants — never vary | 🎨 Committed art direction — varies per concept |
-|---|---|
-| Truthful **State → Solver → Render** — semi-implicit Euler / RK4, `dt ≤ 0.05 s`, zero `Math.sin(t)` fakes | **8 aesthetic movements**: Swiss Editorial · Darkroom Optical Bench · Archival Botanical · Drafting Blueprint · Tactile Bauhaus · Instrument Console · Cartographic Atlas · Obsidian Telemetry |
-| **Direct manipulation first** — 1–2 draggable scene handles, orbit-drag mutex, `grab`/`grabbing` | **4 layout topologies**: full-viewport apparatus · Bret Victor split essay · telemetry bento · radial workbench |
-| **Live conservation readout** in `tabular-nums` (E = K+U, ∮E·dA, ΣF = 0, det A…) — drift → fix the solver, never the readout | **Typography law**: expressive display face + tabular monospace, never bare `Inter` |
-| **Cognitive load caps** (Sweller/Mayer): ≤ 4 sliders, ≥ 82 % canvas, ≤ 250 words, labels pinned to geometry, opacity layering `1.0 / 0.3 / 0.12` | **Color psychology**: one surface family, semantic accents, colorblind-safe ramps |
-| **Prediction-first challenge** that auto-resolves when the learner's drag reaches the computed regime | **5-step silent reasoning protocol** before any code — misconception target first |
-| **60 fps on integrated GPUs** — DPR ≤ 2, bounded strobes, pooled 3D meshes, no per-frame allocation | **UI mirrors the user's language** — labels, challenges, badges; identifiers stay ASCII |
-| **Extra-mile craft pass** *(v2.0)* — 4-pass Canvas rendering (grain → trails → additive glow → shaded bodies), `RoomEnvironment` PBR + ACES + `MeshPhysicalMaterial` in 3D, **Tactile Instrument Kit** sliders, ≥ 2 domain visualizers, **1-click Export Lab Card PNG** | A lab that stops at correct equations ships as a student prototype — craft is audited, not hoped for |
+## 🎬 Watch the handles move
 
-## 🖼 Three movements, three labs
-
-Every shipped example passed `audit-lab.mjs` and renders below exactly as it does on your disk:
+Real interactions recorded with Playwright + FFmpeg (drag the handle, click a preset, watch the solver answer):
 
 <p align="center">
-  <a href="examples/coulomb-field-lab.html"><img alt="Swiss Editorial — Coulomb field lab" src="docs/example-swiss-coulomb.png" width="49%"></a>
-  <a href="examples/damped-oscillator-phase.html"><img alt="Technical Drafting Blueprint — damped oscillator" src="docs/example-blueprint-osc.png" width="49%"></a>
+  <a href="examples/coulomb-field-lab.html"><img alt="Coulomb field lab demo" src="docs/demos/coulomb-field.gif" width="32%"></a>
+  <a href="examples/damped-oscillator-phase.html"><img alt="Damped oscillator demo" src="docs/demos/damped-oscillator.gif" width="32%"></a>
+  <a href="examples/vsepr-orbital-3d.html"><img alt="VSEPR 3D demo" src="docs/demos/vsepr-3d.gif" width="32%"></a>
 </p>
 <p align="center">
-  <a href="examples/vsepr-orbital-3d.html"><img alt="Tactile Bauhaus — VSEPR 3D workbench" src="docs/example-bauhaus-vsepr.png" width="72%"></a>
+  <b><a href="https://namandhakad712.github.io/atelier/">▶ Open the live interactive showcase</a></b> — pinned scroll storytelling, slop-vs-atelier drag curtain, playable labs.
 </p>
-
-| | Movement · Topology | Stack | Signature |
-|---|---|---|---|
-| [coulomb-field-lab](examples/coulomb-field-lab.html) | Swiss Editorial · split reactive essay | Tier 1 + KaTeX | integrated field lines, marching-squares equipotentials, **draggable Gauss survey sphere** with live ∮E·dA = Q/ε₀ audit |
-| [damped-oscillator-phase](examples/damped-oscillator-phase.html) | Drafting Blueprint · telemetry bento | Tier 1 + Web Audio | phase spiral with decay envelopes, title-block invariant, velocity→tone sonification |
-| [vsepr-orbital-3d](examples/vsepr-orbital-3d.html) | Tactile Bauhaus · radial workbench | Tier 2 (Three.js) | sphere-constrained repulsion solver, drag-a-lobe orbit mutex, computed geometry classifier |
-
-Open the [gallery](visual-labs/index.html) — every lab the skill generates registers itself
-there, searchable and filterable.
 
 ## 🧠 How a lab is built
 
@@ -138,13 +124,18 @@ node skills/atelier/scripts/audit-lab.mjs examples/coulomb-field-lab.html
 
 ```
 atelier/
-├── skills/atelier/          ← the skill
-│   ├── SKILL.md             ← 151-line router & invariant spec (cap 220, CI-enforced)
+├── skills/atelier/          ← the skill (core router & lab builder)
+│   ├── SKILL.md             ← ~207-line router & invariant spec (cap 220, CI-enforced)
 │   ├── references/          ← art-direction · cognitive-load · tier templates · grammars · gallery · cad
 │   └── scripts/audit-lab.mjs
+├── skills/atelier-critique/ ← Before│After│Why 15-point auditor sub-skill
+├── skills/atelier-cad/      ← Sculta CAD bridge sub-skill
+├── skills.sh.json           ← skills.sh catalog manifest
+├── .claude-plugin/          ← Claude Code plugin + marketplace manifests
 ├── examples/                ← 3 gold labs (Swiss / Blueprint / Bauhaus)
 ├── visual-labs/             ← self-updating gallery
-└── docs/                    ← banner + screenshots
+├── docs/                    ← demos (GIF), screenshots, pages showcase (index.html)
+└── _brand/                  ← animated SMIL SVG hero
 ```
 
 ## 🤝 Contribute

@@ -36,7 +36,28 @@ concept; explanation mirrors the user's own language and energy.
 
 Resolve all 5 axes before emitting a single HTML tag.
 
-**1. Learner & Language Calibration.**
+**0. Quantitative Creative Dials** (defeat distributional collapse with numbers, not vibes —
+users may override per lab):
+
+```
+DESIGN_VARIANCE: 8/10   # asymmetric editorial grids, floating glass docks, split essays,
+                        # radial workbenches — never generic centered boxes
+MOTION_INTENSITY: 7/10  # spring easing cubic-bezier(0.22,1,0.36,1), velocity-tapered strobe
+                        # trails, damped camera preset glides — zero jarring linear jumps
+VISUAL_DENSITY: 4/10    # >= 82% open interactive canvas, <= 4 tactile sliders, labels pinned
+                        # to moving geometry (spatial contiguity)
+```
+
+**Expert-vocabulary anchors** (use these exact tokens in plans and code comments; they steer
+MoE experts to scientific-computing weights): semi-implicit Euler / **RK4** state-space
+integration, clamped `dt ≤ 0.05 s`, dimensionless regime numbers (ζ, Re, Ma, Q-factor), live
+conservation invariants (E = K+U, ∮E·dA, ΣF, det A) in `tabular-nums`; 4-pass tactile Canvas
+rendering with `globalCompositeOperation = 'lighter'`; Three.js `RoomEnvironment` +
+`PMREMGenerator` IBL, `ACESFilmicToneMapping`, `MeshPhysicalMaterial` (clearcoat/transmission),
+`UnrealBloomPass`, strict **raycast orbit-drag mutex**; `--pct` gradient slider tracks,
+`backdrop-filter: blur(16px) saturate(160%)` glass elevation, Export Lab Card via `toBlob`.
+
+**1. Learner, Language & Learning-Style Calibration.**
 Detect the user's **language, script, and register** (English, Hindi, Hinglish, Mandarin,
 Spanish; casual-intuitive, exam-focused K-12, rigorous undergraduate) and **mirror that exact
 language and tone** across all UI labels, callouts, challenge pills, and chat explanations —
@@ -44,6 +65,11 @@ keep JS/CSS identifiers clean ASCII. Calibrate depth: *K-12/intuitive* (tactile 
 analogies, zero unmotivated Greek, chunky targets) · *Engineering* (SI units, boundary
 conditions, transient vs steady-state regimes, failure modes) · *College theoretical* (phase
 space, vector-calculus operators, eigenstates, conserved invariants, asymptotic limits).
+Route by learning style when cues exist: **visual-spatial** → lead with 3D orbits, vector
+fields, color-coded geometric decomposition; **analytical/formula-first** → lead with the Bret
+Victor split essay (inline scrubbers drive the live ODE, synchronized phase portrait);
+**hands-on/tinkering** → open in the full-viewport sandbox with the prediction challenge front
+and center. Default: hands-on.
 
 **2. Core Misconception Target.**
 Name the #1 mental trap (*velocity vs acceleration at apex*, *current "used up" in a resistor*,
@@ -153,12 +179,16 @@ questions get the next experiment.
 | File | Read when |
 |---|---|
 | `references/cognitive-load.md` | Section B axes 1, 2, 5 — full protocol, challenge/ghost specs, calibration table |
-| `references/art-direction-systems.md` | Section B axis 4 — 8 movements, 4 topologies, type & color law, CSS tokens |
-| `references/tier1-canvas2d.md` / `tier2-threejs.md` | Tier selected — full runnable skeleton + adaptation checklist |
+| `references/art-direction-systems.md` | Section B axis 4 — 8 movements, 4 topologies, type & color law, Tactile Instrument Kit, Extra-Mile catalogue |
+| `references/tier1-canvas2d.md` / `tier2-threejs.md` | Tier selected — full runnable skeleton + 4-pass renderer / IBL checklist |
 | `references/cad-sculta-bridge.md` | `cad` mode — Sculta CLI/MCP protocol + GPL boundary |
 | `references/domain-grammars.md` | After tier — scene/handles/inset/invariant per subject |
 | `references/gallery-hub.md` | After building — save path + gallery injector |
 | `scripts/audit-lab.mjs` | After building/critiquing — run it, fix everything it reports |
+
+Companion sub-skills: **atelier-critique** (Before|After|Why rubric auditor + P0/P1 patches) and
+**atelier-cad** (Sculta Tier 2B bridge). For critique output format, read
+`../atelier-critique/SKILL.md`.
 
 ## The 15-Point Atelier Physics, Cognitive Load & Craft Rubric
 

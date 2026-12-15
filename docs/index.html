@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>atelier — Studio-Grade Explorable STEM Labs</title>
+<meta name="description" content="Turn any concept into a zero-build 60fps interactive HTML lab: draggable handles, truthful ODE solvers, live invariants, bespoke art direction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --obsidian:#0B0F17; --paper:#F7F6F2; --ink:#141414; --soft:#6B6862;
+    --pos:#E6311D; --neg:#1D4ED8; --law:#0F8A7B; --amber:#F2B705;
+    --mint:#7CE8B5; --ice:#9BD1FF;
+    --ease:spring(1, 80, 12, 4);
+  }
+  *{margin:0;box-sizing:border-box}
+  html{scroll-behavior:auto}
+  body{background:var(--paper);color:var(--ink);
+    font-family:"Space Grotesk","Segoe UI",sans-serif;overflow-x:hidden}
+  .mono{font-family:"IBM Plex Mono",Consolas,monospace}
+  section{position:relative}
+
+  /* ---------- ACT I: hero ---------- */
+  #hero{min-height:100vh;background:var(--obsidian);color:var(--paper);
+    display:flex;flex-direction:column;justify-content:center;padding:8vh 7vw;overflow:hidden}
+  #hero .kicker{color:#6B7A90;letter-spacing:.4em;font-size:13px;margin-bottom:26px}
+  #hero h1{font-size:clamp(64px,11vw,150px);font-weight:700;letter-spacing:-.04em;line-height:.95}
+  #hero h1 .red{color:#FF6B5B}
+  #hero .char{display:inline-block}
+  #hero .sub{font-size:clamp(17px,2vw,23px);color:#AAB6C8;margin:26px 0 34px;max-width:640px}
+  #install{display:inline-flex;align-items:center;gap:12px;background:#161D2B;
+    border:1px solid #2A3850;border-radius:12px;padding:14px 22px;cursor:pointer;
+    font-family:"IBM Plex Mono",monospace;font-size:16px;color:#E8ECF3;position:relative;overflow:hidden}
+  #install .dollar{color:var(--amber)}
+  #install:hover{border-color:#3D5075}
+  #install .copied{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#0F8A78;color:#fff;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s}
+  #install.copied .copied{opacity:1}
+  #heroHint{color:#5E6C82;font-size:13px;margin-top:14px}
+  #heroCanvas{position:absolute;right:4vw;top:50%;transform:translateY(-50%);
+    width:min(34vw,480px);aspect-ratio:1;opacity:.9;pointer-events:none}
+  .scrollcue{position:absolute;bottom:4vh;left:7vw;color:#5E6C82;font-size:12px;letter-spacing:.2em}
+  .scrollcue::after{content:"";display:block;width:1px;height:34px;background:#3D5075;margin-top:10px;
+    animation:cue 1.6s infinite}
+  @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1)}100%{transform:scaleY(0);transform-origin:bottom}}
+
+  /* ---------- ACT II: pinned pipeline story ---------- */
+  #story{background:var(--paper)}
+  #pinStage{height:100vh;overflow:hidden;position:relative}
+  .panel{position:absolute;inset:0;display:flex;align-items:center;
+    padding:0 7vw;gap:6vw;opacity:0;visibility:hidden}
+  .panel .num{font-size:clamp(90px,14vw,190px);font-weight:700;color:transparent;
+    -webkit-text-stroke:2px rgba(20,20,20,0.22);line-height:1}
+  .panel h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.02em;margin-bottom:16px}
+  .panel p{font-size:clamp(15px,1.4vw,19px);color:var(--soft);max-width:520px;line-height:1.65}
+  .panel .tag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:12px;
+    letter-spacing:.12em;border:1.5px solid var(--ink);padding:5px 12px;margin-bottom:18px}
+  .panel[data-i="1"] .tag{color:var(--pos);border-color:var(--pos)}
+  .panel[data-i="2"] .tag{color:var(--neg);border-color:var(--neg)}
+  .panel[data-i="3"] .tag{color:#B8860B;border-color:#B8860B}
+  .panel[data-i="4"] .tag{color:var(--law);border-color:var(--law)}
+  #progress{position:absolute;left:7vw;bottom:7vh;width:200px;height:3px;background:rgba(20,20,20,0.12)}
+  #progress .bar{height:100%;width:0;background:var(--ink)}
+
+  /* ---------- ACT III: slop vs atelier drag curtain ---------- */
+  #versus{background:var(--obsidian);color:var(--paper);min-height:100vh;
+    display:flex;flex-direction:column;justify-content:center;padding:10vh 7vw}
+  #versus h2{font-size:clamp(30px,4.4vw,58px);letter-spacing:-.02em;margin-bottom:10px}
+  #versus .sub{color:#6B7A90;margin-bottom:5vh;max-width:620px}
+  #curtain{position:relative;height:min(62vh,540px);border:1px solid #2A3850;
+    border-radius:16px;overflow:hidden;user-select:none;touch-action:none}
+  .half{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .half.slop{background:#111418;color:#7A8699;font-family:Arial,Helvetica,sans-serif}
+  .half.slop .fake{border:2px dashed #3A4452;padding:34px 46px;text-align:center;font-size:15px}
+  .half.slop .fake .btn{display:inline-block;margin-top:16px;padding:8px 22px;
+    background:#3B82F6;color:#fff;border-radius:6px;font-size:13px}
+  .half.good{background:var(--paper);color:var(--ink)}
+  .half.good .mini{width:min(560px,72%)}
+  .half .label{position:absolute;top:18px;font-family:"IBM Plex Mono",monospace;
+    font-size:12px;letter-spacing:.14em;padding:6px 12px;border-radius:999px}
+  .half.slop .label{left:18px;background:rgba(230,49,29,0.12);color:#FF8A7A;border:1px solid rgba(230,49,29,0.4)}
+  .half.good .label{right:18px;background:rgba(15,138,120,0.12);color:var(--law);border:1px solid rgba(15,138,120,0.4)}
+  #curtain .good-clip{position:absolute;inset:0;overflow:hidden}
+  #handle{position:absolute;top:0;bottom:0;width:4px;background:var(--amber);cursor:ew-resize;z-index:5}
+  #handle::after{content:"⇔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:46px;height:46px;border-radius:50%;background:var(--amber);color:#141414;
+    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+  #curtainHint{text-align:center;color:#5E6C82;font-size:13px;margin-top:16px}
+
+  /* ---------- ACT IV: gallery ---------- */
+  #labs{background:var(--paper);padding:12vh 7vw}
+  #labs h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.02em;margin-bottom:8px}
+  #labs .sub{color:var(--soft);margin-bottom:5vh}
+  #filters{display:flex;gap:8px;margin-bottom:26px;flex-wrap:wrap}
+  .f{padding:7px 15px;border-radius:999px;border:1px solid rgba(20,20,20,0.14);
+    background:#fff;font-size:13px;cursor:pointer;font-family:"IBM Plex Mono",monospace}
+  .f.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+  .card{background:#fff;border:1px solid rgba(20,20,20,0.08);border-radius:16px;overflow:hidden;
+    text-decoration:none;color:inherit;display:block;transition:transform .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 16px 40px -12px rgba(20,20,20,0.25)}
+  .card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#EDEBE4}
+  .card .body{padding:16px 18px 18px}
+  .card h3{font-size:16.5px;margin-bottom:6px}
+  .card .meta{display:flex;gap:6px;flex-wrap:wrap}
+  .tag2{font-size:11px;padding:3px 10px;border-radius:999px;background:rgba(29,78,216,0.08);color:var(--neg);
+    font-family:"IBM Plex Mono",monospace}
+  .tag2.t2{background:rgba(15,138,120,0.1);color:var(--law)}
+  .card .launch{margin-top:12px;font-size:13px;font-weight:600;color:var(--neg)}
+  footer{background:var(--obsidian);color:#5E6C82;padding:40px 7vw;font-size:13px;
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
+  footer a{color:#AAB6C8;text-decoration:none}
+  footer a:hover{color:#fff}
+
+  @media (prefers-reduced-motion: reduce){
+    .scrollcue::after{animation:none}
+    *{scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= ACT I ================= -->
+<section id="hero">
+  <div class="kicker mono">AGENT SKILL · SKILLS.SH · MIT</div>
+  <h1 id="title">atelier</h1>
+  <p class="sub">Studio-grade <b>explorable STEM labs</b> — direct-manipulation handles, truthful
+  ODE solvers, bespoke art direction — generated by any AI agent, in any harness, as a single
+  zero-build HTML file.</p>
+  <div id="install" class="mono" title="click to copy">
+    <span><span class="dollar">$</span> npx skills add namandhakad712/atelier</span>
+    <span class="copied">copied ✓</span>
+  </div>
+  <div id="heroHint">move your pointer — the hero lab answers</div>
+  <canvas id="heroCanvas"></canvas>
+  <div class="scrollcue mono">SCROLL</div>
+</section>
+
+<!-- ================= ACT II ================= -->
+<section id="story">
+  <div id="pinStage">
+    <div class="panel" data-i="1">
+      <div class="num">1</div>
+      <div>
+        <span class="tag mono">MISCONCEPTION TARGET</span>
+        <h2>Name the mental trap first</h2>
+        <p>Before any pixels: what do learners get wrong — velocity at apex, current "used up",
+        eigenvectors as static lines? The primary draggable handle is designed to break that
+        misconception on the very first drag.</p>
+      </div>
+    </div>
+    <div class="panel" data-i="2">
+      <div class="num">2</div>
+      <div>
+        <span class="tag mono">TRUTHFUL RK4 SOLVER</span>
+        <h2>Real equations, clamped time</h2>
+        <p>One <span class="mono">state</span> object, semi-implicit Euler / RK4 at fixed
+        sub-steps, <span class="mono">dt ≤ 0.05 s</span>. No <span class="mono">Math.sin(t)</span>
+        fakes — drag into any regime and the actual ODE answers. A live conservation readout
+        proves it every frame.</p>
+      </div>
+    </div>
+    <div class="panel" data-i="3">
+      <div class="num">3</div>
+      <div>
+        <span class="tag mono">TACTILE 4-PASS / IBL RENDERING</span>
+        <h2>Craft is mandatory, not hoped for</h2>
+        <p>Canvas labs render in four passes: procedural grain → ghost trails → additive energy
+        glow → shaded bodies with contact shadows. 3D labs get RoomEnvironment IBL, ACES filmic
+        tone mapping, and clearcoat physical materials.</p>
+      </div>
+    </div>
+    <div class="panel" data-i="4">
+      <div class="num">4</div>
+      <div>
+        <span class="tag mono">SWELLER CLUTTER REMOVAL</span>
+        <h2>≥ 82% canvas. ≤ 4 sliders. Labels pinned to geometry.</h2>
+        <p>Spatial contiguity, opacity layering 1.0 / 0.3 / 0.12, a prediction-first challenge
+        that auto-resolves — cognitive load engineering from Sweller &amp; Mayer, checked
+        mechanically by the audit script on every push.</p>
+      </div>
+    </div>
+    <div id="progress"><div class="bar"></div></div>
+  </div>
+</section>
+
+<!-- ================= ACT III ================= -->
+<section id="versus">
+  <h2>Generic AI slop vs. atelier</h2>
+  <p class="sub mono">drag the amber handle →</p>
+  <div id="curtain">
+    <div class="half slop">
+      <div class="fake">
+        <b>Simple Harmonic Motion</b><br>
+        <span style="font-size:12px">y = A·sin(ωt) &nbsp;·&nbsp; slide 1</span><br>
+        <span class="btn">Play ▶</span>
+        <div style="margin-top:18px;font-size:12px;color:#4A5568">static diagram · decorative sine · raw sliders</div>
+      </div>
+      <span class="label">GENERIC AI OUTPUT</span>
+    </div>
+    <div class="good-clip" id="goodClip">
+      <div class="half good">
+        <img class="mini" src="demos/damped-oscillator.gif" alt="atelier damped oscillator lab">
+        <span class="label">ATELIER v2.0.1</span>
+      </div>
+    </div>
+    <div id="handle"></div>
+  </div>
+  <div id="curtainHint" class="mono">real lab on the right —RK4 solver, tactile kit, live invariant E = K + U</div>
+</section>
+
+<!-- ================= ACT IV ================= -->
+<section id="labs">
+  <h2>Play the labs</h2>
+  <p class="sub mono">each card launches the real single-file lab — no install, no build</p>
+  <div id="filters"></div>
+  <div id="grid"></div>
+</section>
+
+<footer>
+  <div>atelier — studio-grade explorable STEM labs · MIT</div>
+  <div>
+    <a href="https://github.com/namandhakad712/atelier">GitHub</a> ·
+    <a href="https://github.com/namandhakad712/atelier/releases">Releases</a> ·
+    <a href="https://skills.sh">skills.sh</a>
+  </div>
+</footer>
+
+<script type="importmap">
+{ "imports": { "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+               "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js" } }
+</script>
+<script type="module">
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+gsap.registerPlugin(ScrollTrigger);
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- Act I: staggered character reveal + copy pill + pointer-reactive hero lab ---- */
+const title = document.getElementById("title");
+title.innerHTML = title.textContent.split("").map(c =>
+  `<span class="char">${c}</span>`).join("");
+if (!reduced) gsap.from("#hero .char", { yPercent: 110, opacity: 0, stagger: 0.045,
+  duration: 0.9, ease: "expo.out", delay: 0.2 });
+gsap.from("#hero .sub, #install, #heroHint", { y: 24, opacity: 0, duration: 0.8,
+  stagger: 0.12, ease: "power3.out", delay: reduced ? 0 : 0.9 });
+
+document.getElementById("install").addEventListener("click", async function () {
+  await navigator.clipboard.writeText("npx skills add namandhakad712/atelier").catch(() => {});
+  this.classList.add("copied");
+  setTimeout(() => this.classList.remove("copied"), 1400);
+});
+
+/* hero lab: two-slit wave interference responding to the pointer */
+const hc = document.getElementById("heroCanvas"), hctx = hc.getContext("2d");
+let px = 0.5, py = 0.5;
+addEventListener("pointermove", e => {
+  const r = hc.getBoundingClientRect();
+  px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+});
+function heroFrame(t){
+  hc.width = hc.clientWidth * 2; hc.height = hc.clientHeight * 2;
+  const W = hc.width, H = hc.height;
+  hctx.fillStyle = "#0B0F17"; hctx.fillRect(0, 0, W, H);
+  const s1 = { x: W * (0.3 + px * 0.25), y: H * 0.42 };
+  const s2 = { x: W * (0.3 + px * 0.25), y: H * 0.62 };
+  const img = hctx.createImageData(W, H);
+  for (let y = 0; y < H; y += 2){
+    for (let x = 0; x < W; x += 2){
+      const d1 = Math.hypot(x - s1.x, y - s1.y), d2 = Math.hypot(x - s2.x, y - s2.y);
+      const v = Math.sin(d1 / 22 - t / 480) + Math.sin(d2 / 22 - t / 480);
+      const i = (y * W + x) * 4;
+      img.data[i] = 124 + v * 40; img.data[i+1] = 232 + v * 10; img.data[i+2] = 181 + v * 60;
+      img.data[i+3] = Math.abs(v) * 46;
+    }
+  }
+  hctx.putImageData(img, 0, 0);
+  [[s1, true], [s2, false]].forEach(([s], i) => {
+    hctx.beginPath(); hctx.arc(s.x, s.y, 7, 0, 7);
+    hctx.fillStyle = i ? "#9BD1FF" : "#7CE8B5"; hctx.fill();
+  });
+  requestAnimationFrame(heroFrame);
+}
+if (!reduced) requestAnimationFrame(heroFrame);
+
+/* ---- Act II: pinned horizontal pipeline ---- */
+if (!reduced){
+  const panels = gsap.utils.toArray(".panel");
+  gsap.set(panels, { autoAlpha: 0 });
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: "#pinStage", pin: true, scrub: 0.6, end: "+=3200",
+      onUpdate: st => gsap.set("#progress .bar", { width: st.progress * 200 + "px" }),
+    },
+  });
+  panels.forEach((p, i) => {
+    tl.fromTo(p, { autoAlpha: 0, x: 80 }, { autoAlpha: 1, x: 0, duration: 1 })
+      .fromTo(p.querySelector(".num"), { yPercent: 30 }, { yPercent: 0, duration: 1 }, "<")
+      .to(p, { autoAlpha: 0, x: -80, duration: 0.7 }, "+=0.6");
+  });
+  tl.to({}, { duration: 0.4 });   // hold last panel
+} else {
+  gsap.utils.toArray(".panel").forEach(p => gsap.set(p, { autoAlpha: 1, position: "relative",
+    minHeight: "80vh", flexDirection: "column" }));
+}
+
+/* ---- Act III: draggable comparison curtain ---- */
+(function(){
+  const curtain = document.getElementById("curtain");
+  const clip = document.getElementById("goodClip");
+  const handle = document.getElementById("handle");
+  let dragging = false;
+  function setX(clientX){
+    const r = curtain.getBoundingClientRect();
+    const pct = Math.min(96, Math.max(4, (clientX - r.left) / r.width * 100));
+    clip.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    handle.style.left = pct + "%";
+  }
+  curtain.addEventListener("pointerdown", e => { dragging = true; setX(e.clientX); });
+  addEventListener("pointermove", e => { if (dragging) setX(e.clientX); });
+  addEventListener("pointerup", () => dragging = false);
+  setX(curtain.getBoundingClientRect().left + curtain.getBoundingClientRect().width * 0.5);
+  /* entrance nudge */
+  if (!reduced) gsap.fromTo(handle, { left: "50%" }, { left: "62%", duration: 1.2,
+    ease: "power3.inOut", yoyo: true, repeat: 1 });
+})();
+
+/* ---- Act IV: gallery (examples + visual-labs) ---- */
+const LABS = [
+  { title: "Coulomb Field Lab", subject: "physics", tier: 1, img: "example-swiss-coulomb.png",
+    href: "../examples/coulomb-field-lab.html",
+    concepts: ["Gauss's law", "field lines", "equipotentials", "KaTeX"] },
+  { title: "Damped Oscillator — Phase & Sound", subject: "physics", tier: 1, img: "example-blueprint-osc.png",
+    href: "../examples/damped-oscillator-phase.html",
+    concepts: ["ζ regimes", "phase space", "Web Audio", "bento"] },
+  { title: "VSEPR Geometry Workbench", subject: "chemistry", tier: 2, img: "example-bauhaus-vsepr.png",
+    href: "../examples/vsepr-orbital-3d.html",
+    concepts: ["repulsion solver", "drag-a-lobe", "IBL studio", "Three.js"] },
+  { title: "Mass–Spring–Damper", subject: "physics", tier: 1, img: "../docs/demos/damped-oscillator.png",
+    href: "../visual-labs/physics/mass-spring-damper.html",
+    concepts: ["Hooke's law", "strobe ghosts", "export card"] },
+  { title: "Damped Pendulum", subject: "physics", tier: 2, img: "../docs/demos/vsepr-3d.png",
+    href: "../visual-labs/physics/damped-pendulum.html",
+    concepts: ["energy halo", "IBL bob", "ζ challenge"] },
+];
+const subjects = ["all", ...new Set(LABS.map(l => l.subject))];
+let active = "all";
+function render(){
+  document.getElementById("filters").innerHTML = subjects.map(s =>
+    `<button class="f ${s===active?"on":""}" data-s="${s}">${s}</button>`).join("");
+  document.getElementById("grid").innerHTML = LABS
+    .filter(l => active === "all" || l.subject === active)
+    .map(l => `
+      <a class="card" href="${l.href}" target="_blank" rel="noopener">
+        <img src="${l.img}" alt="${l.title}" loading="lazy">
+        <div class="body">
+          <h3>${l.title}</h3>
+          <div class="meta">
+            <span class="tag2">${l.subject}</span>
+            <span class="tag2 ${l.tier === 2 ? "t2" : ""}">tier ${l.tier}</span>
+            ${l.concepts.slice(0,2).map(c => `<span class="tag2">${c}</span>`).join("")}
+          </div>
+          <div class="launch">Launch fullscreen lab ↗</div>
+        </div>
+      </a>`).join("");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".f");
+  if (b){ active = b.dataset.s; render(); }
+});
+render();
+</script>
+</body>
+</html>

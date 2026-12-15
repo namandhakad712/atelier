@@ -1,0 +1,32 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "name": "atelier",
+  "owner": "namandhakad712",
+  "version": "2.0.1",
+  "description": "Studio-grade explorable STEM labs — direct-manipulation, truthful ODE solvers, bespoke art direction — for any AI agent, in any harness.",
+  "homepage": "https://namandhakad712.github.io/atelier/",
+  "repository": "https://github.com/namandhakad712/atelier",
+  "license": "MIT",
+  "install": "npx skills add namandhakad712/atelier",
+  "keywords": [
+    "explorable-explanations", "stem-education", "simulation", "canvas2d",
+    "threejs", "pedagogy", "data-visualization", "agent-skills"
+  ],
+  "skills": [
+    {
+      "name": "atelier",
+      "path": "skills/atelier/SKILL.md",
+      "description": "Core router & lab builder: tier routing (0 KB Canvas 2D / pinned Three.js ESM / R3F), 5-step cognitive + art-direction protocol, numeric design dials, truthful State→Solver→Render spine, Tactile Instrument Kit, Export Lab Card PNG, visual-labs gallery injector."
+    },
+    {
+      "name": "atelier-critique",
+      "path": "skills/atelier-critique/SKILL.md",
+      "description": "15-point Physics, Cognitive Load & Tactile Craft auditor: outputs a structured Before | After | Why table, patches every P0/P1 defect in place, re-runs audit-lab.mjs until exit 0."
+    },
+    {
+      "name": "atelier-cad",
+      "path": "skills/atelier-cad/SKILL.md",
+      "description": "CAD bridge: external wrong-nebula/sculta CLI/MCP (GPL-safe invocation, never vendored) for watertight .glb + dimensioned .svg blueprints, embedded in a Three.js viewer with silent procedural fallback."
+    }
+  ]
+}

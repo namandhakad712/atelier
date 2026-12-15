@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="atelier — studio-grade explorable STEM labs">
+  <defs>
+    <!-- obsidian-to-alabaster split -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B0F17"/>
+      <stop offset="0.52" stop-color="#0B0F17"/>
+      <stop offset="0.5201" stop-color="#F7F6F2"/>
+      <stop offset="1" stop-color="#F7F6F2"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7CE8B5"/>
+      <stop offset="1" stop-color="#9BD1FF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7CE8B5" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#7CE8B5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bob" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#BFD3FF"/>
+      <stop offset="0.45" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#12275E"/>
+    </radialGradient>
+    <radialGradient id="charge" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#FF8A7A"/>
+      <stop offset="0.5" stop-color="#E6311D"/>
+      <stop offset="1" stop-color="#7E150B"/>
+    </radialGradient>
+    <!-- drafting grid, both halves -->
+    <pattern id="gridDark" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+    </pattern>
+    <pattern id="gridLight" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="rgba(20,20,20,0.05)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="360" fill="url(#bg)"/>
+  <rect width="624" height="360" fill="url(#gridDark)"/>
+  <rect x="624" width="576" height="360" fill="url(#gridLight)"/>
+  <rect x="0" y="0" width="1200" height="360" fill="none" stroke="rgba(127,127,127,0.35)" stroke-width="2"/>
+
+  <!-- ============ LEFT: obsidian, typography ============ -->
+  <text x="56" y="70" font-family="IBM Plex Mono, Consolas, monospace" font-size="13"
+        letter-spacing="6" fill="#6B7A90">AGENT SKILL · SKILLS.SH · MIT</text>
+  <text x="50" y="164" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="96"
+        font-weight="700" letter-spacing="-4" fill="#F7F6F2">ateli<tspan fill="#FF6B5B">e</tspan>r</text>
+  <text x="56" y="204" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="20"
+        font-weight="500" fill="#AAB6C8">Studio-grade explorable STEM labs —</text>
+  <text x="56" y="230" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="20"
+        font-weight="500" fill="#AAB6C8">truthful solvers · direct manipulation · any harness</text>
+
+  <!-- install pill -->
+  <rect x="56" y="266" width="416" height="46" rx="10" fill="#161D2B" stroke="#2A3850"/>
+  <text x="76" y="295" font-family="IBM Plex Mono, Consolas, monospace" font-size="16" fill="#F2B705">$</text>
+  <text x="94" y="295" font-family="IBM Plex Mono, Consolas, monospace" font-size="16" fill="#E8ECF3">npx skills add namandhakad712/atelier</text>
+  <!-- pill shimmer sweep -->
+  <rect x="56" y="266" width="60" height="46" rx="10" fill="rgba(255,255,255,0.05)" opacity="0">
+    <animate attributeName="x" values="56;480;56" dur="3.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.22 1 0.36 1;0 0 1 1"/>
+    <animate attributeName="opacity" values="0;0.5;0" dur="3.6s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- live invariant readout: mono text with SMIL color pulse -->
+  <text x="56" y="340" font-family="IBM Plex Mono, Consolas, monospace" font-size="13" fill="#7CE8B5">E = K + U = 2.413 J
+    <animate attributeName="fill" values="#7CE8B5;#4ADE80;#7CE8B5" dur="2.4s" repeatCount="indefinite"/>
+  </text>
+
+  <!-- ============ RIGHT: alabaster, physics sketches ============ -->
+  <!-- damped waveform: two path states morph via SMIL -->
+  <g transform="translate(660,84)">
+    <path d="M0 40 C 30 40 40 -28 62 -28 S 100 40 124 40 S 160 6 184 6 S 222 34 246 34 S 284 20 308 20 S 346 27 370 27 S 408 24 432 24 S 470 25 494 25"
+          fill="none" stroke="url(#wave)" stroke-width="3" stroke-linecap="round" opacity="0.95">
+      <animate attributeName="d" dur="4.2s" repeatCount="indefinite" calcMode="spline"
+        keySplines="0.4 0 0.6 1;0.4 0 0.6 1"
+        values="M0 40 C 30 40 40 -28 62 -28 S 100 40 124 40 S 160 6 184 6 S 222 34 246 34 S 284 20 308 20 S 346 27 370 27 S 408 24 432 24 S 470 25 494 25;
+                M0 40 C 30 40 40 28 62 28 S 100 40 124 40 S 160 -6 184 -6 S 222 30 246 30 S 284 14 308 14 S 346 24 370 24 S 408 22 432 22 S 470 23 494 23;
+                M0 40 C 30 40 40 -28 62 -28 S 100 40 124 40 S 160 6 184 6 S 222 34 246 34 S 284 20 308 20 S 346 27 370 27 S 408 24 432 24 S 470 25 494 25"/>
+    </path>
+    <text x="0" y="96" font-family="IBM Plex Mono, Consolas, monospace" font-size="12" fill="#6B6862">x(t) · ζ = 0.08 · underdamped</text>
+  </g>
+
+  <!-- orbiting phase-space trajectory -->
+  <g transform="translate(1010,150)">
+    <ellipse cx="0" cy="0" rx="86" ry="58" fill="none" stroke="rgba(20,20,20,0.16)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <ellipse cx="0" cy="0" rx="46" ry="30" fill="none" stroke="rgba(20,20,20,0.10)" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <!-- tracking dot spiraling inward (phase portrait of damping) -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate" from="360 0 0" to="0 0 0" dur="6s" repeatCount="indefinite"/>
+      <circle r="7" fill="url(#charge)">
+        <animate attributeName="rx" values="86;62;86" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+        <animate attributeName="ry" values="58;40;58" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+      </circle>
+    </g>
+    <text x="-52" y="92" font-family="IBM Plex Mono, Consolas, monospace" font-size="12" fill="#6B6862">phase (x, ẋ)</text>
+  </g>
+
+  <!-- pendulum with swing -->
+  <g transform="translate(760,290)">
+    <line x1="0" y1="0" x2="0" y2="0" stroke="none"/>
+    <g>
+      <animateTransform attributeName="transform" type="rotate"
+        values="38 0 0; -38 0 0; 38 0 0" dur="2.4s" repeatCount="indefinite"
+        calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+      <line x1="0" y1="0" x2="0" y2="52" stroke="#141414" stroke-width="4"/>
+      <circle cx="0" cy="52" r="16" fill="url(#bob)"/>
+    </g>
+    <rect x="-9" y="-9" width="18" height="14" fill="#141414"/>
+    <path d="M-64 0 A 64 64 0 0 0 64 0" fill="none" stroke="rgba(20,20,20,0.28)" stroke-width="1.6" stroke-dasharray="5 5"/>
+  </g>
+
+  <!-- energy glow pulse on the dark side -->
+  <circle cx="300" cy="318" r="60" fill="url(#glow)">
+    <animate attributeName="r" values="40;72;40" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+    <animate attributeName="opacity" values="0.5;0.9;0.5" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <text x="236" y="322" font-family="IBM Plex Mono, Consolas, monospace" font-size="12" fill="#7CE8B5" opacity="0.85">Σ F = 0 ✓</text>
+</svg>
