@@ -38,6 +38,8 @@ jobs:
           grep -rl '\.\./docs' _pages/visual-labs 2>/dev/null | xargs -r sed -i 's|\.\./docs|./docs|g' || true
 
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
