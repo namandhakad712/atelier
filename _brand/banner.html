@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F6F2; --ink:#141414; --soft:#6B6862;
+    --pos:#E6311D; --neg:#1D4ED8; --law:#0F8A7B; --yellow:#F2B705;
+  }
+  *{margin:0;box-sizing:border-box}
+  body{width:1280px;height:640px;overflow:hidden;position:relative;
+    background:var(--paper);color:var(--ink);
+    font-family:"Space Grotesk","Segoe UI",sans-serif}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(20,20,20,0.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(20,20,20,0.05) 1px,transparent 1px);
+    background-size:40px 40px}
+  .frame{position:absolute;inset:22px;border:1.5px solid var(--ink)}
+  .kicker{position:absolute;top:58px;left:70px;font-family:"IBM Plex Mono",monospace;
+    font-size:13px;letter-spacing:0.32em;color:var(--soft)}
+  h1{position:absolute;top:96px;left:64px;font-size:118px;font-weight:700;
+    letter-spacing:-0.045em;line-height:1}
+  h1 .red{color:var(--pos)}
+  .sub{position:absolute;top:242px;left:70px;font-size:25px;font-weight:500;
+    letter-spacing:-0.01em;color:var(--ink)}
+  .sub b{font-weight:700}
+  /* sketches row */
+  svg.sketch{position:absolute}
+  /* movement chips */
+  .chips{position:absolute;top:436px;left:70px;display:flex;gap:12px}
+  .chip{display:flex;align-items:center;gap:8px;border:1.5px solid var(--ink);
+    padding:9px 14px;background:var(--paper);font-family:"IBM Plex Mono",monospace;
+    font-size:12.5px;letter-spacing:0.02em}
+  .chip .sw{width:16px;height:16px;border:1.5px solid var(--ink)}
+  /* install pill */
+  .install{position:absolute;left:70px;bottom:52px;display:inline-flex;align-items:center;
+    gap:12px;background:var(--ink);color:var(--paper);padding:14px 22px;
+    font-family:"IBM Plex Mono",monospace;font-size:16.5px}
+  .install .dollar{color:var(--yellow)}
+  .meta{position:absolute;right:70px;bottom:58px;text-align:right;
+    font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--soft);line-height:1.8}
+  .meta b{color:var(--ink)}
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="frame"></div>
+
+  <div class="kicker">AGENT SKILL · SKILLS.SH · MIT</div>
+  <h1>ateli<span class="red">e</span>r</h1>
+  <div class="sub">Studio-grade <b>explorable STEM labs</b> — direct-manipulation, truthful solvers,<br>
+  bespoke art direction — for any AI agent, in any harness.</div>
+
+  <!-- spring-mass sketch -->
+  <svg class="sketch" style="right:330px;top:120px" width="240" height="150" viewBox="0 0 240 150">
+    <g fill="none" stroke="#141414" stroke-width="2.5">
+      <line x1="10" y1="8" x2="10" y2="142" stroke-width="4"/>
+      <path d="M10 75 L30 75 L40 55 L55 95 L70 55 L85 95 L100 55 L115 95 L130 75 L165 75"/>
+      <rect x="165" y="48" width="52" height="54" fill="#141414"/>
+    </g>
+    <text x="191" y="80" font-family="IBM Plex Mono" font-size="11" fill="#F7F6F2" text-anchor="middle">m·ẍ</text>
+    <line x1="10" y1="120" x2="225" y2="120" stroke="#0F8A7B" stroke-width="1.6" stroke-dasharray="6 5"/>
+  </svg>
+
+  <!-- dipole sketch -->
+  <svg class="sketch" style="right:70px;top:100px" width="230" height="180" viewBox="0 0 230 180">
+    <g fill="none" stroke="rgba(20,20,20,0.5)" stroke-width="1.4">
+      <path d="M115 90 C 170 70 190 40 210 18"/>
+      <path d="M115 90 C 168 92 195 82 218 74"/>
+      <path d="M115 90 C 170 110 195 130 214 158"/>
+      <path d="M115 90 C 70 68 45 40 20 20"/>
+      <path d="M115 90 C 62 92 38 84 14 76"/>
+      <path d="M115 90 C 66 112 40 132 18 160"/>
+    </g>
+    <circle cx="82" cy="90" r="22" fill="#E6311D"/>
+    <circle cx="148" cy="90" r="22" fill="#1D4ED8"/>
+    <text x="82" y="95" font-family="IBM Plex Mono" font-size="13" fill="#F7F6F2" text-anchor="middle">+</text>
+    <text x="148" y="95" font-family="IBM Plex Mono" font-size="13" fill="#F7F6F2" text-anchor="middle">−</text>
+  </svg>
+
+  <!-- pendulum sketch -->
+  <svg class="sketch" style="right:150px;top:288px" width="200" height="140" viewBox="0 0 200 140">
+    <g fill="none" stroke="rgba(20,20,20,0.55)" stroke-width="1.6">
+      <path d="M28 18 A 96 96 0 0 1 172 18" transform="rotate(180 100 18)" stroke-dasharray="5 5"/>
+    </g>
+    <line x1="100" y1="18" x2="152" y2="98" stroke="#141414" stroke-width="4"/>
+    <rect x="90" y="8" width="20" height="20" fill="#141414"/>
+    <circle cx="152" cy="98" r="26" fill="#1D4ED8"/>
+    <line x1="30" y1="132" x2="180" y2="132" stroke="#141414" stroke-width="2"/>
+    <g stroke="#141414" stroke-width="1.4">
+      <line x1="40" y1="132" x2="33" y2="141"/><line x1="60" y1="132" x2="53" y2="141"/>
+      <line x1="80" y1="132" x2="73" y2="141"/><line x1="100" y1="132" x2="93" y2="141"/>
+      <line x1="120" y1="132" x2="113" y2="141"/><line x1="140" y1="132" x2="133" y2="141"/>
+      <line x1="160" y1="132" x2="153" y2="141"/>
+    </g>
+  </svg>
+
+  <div class="chips">
+    <div class="chip"><span class="sw" style="background:#F7F6F2"></span>Swiss Editorial</div>
+    <div class="chip"><span class="sw" style="background:#0B0F17"></span>Darkroom Bench</div>
+    <div class="chip"><span class="sw" style="background:#F4EFE6"></span>Botanical Plate</div>
+    <div class="chip"><span class="sw" style="background:#0F1E36"></span>Drafting Blueprint</div>
+    <div class="chip"><span class="sw" style="background:#F5F3EE"></span>Bauhaus</div>
+  </div>
+
+  <div class="install"><span class="dollar">$</span>npx skills add namandhakad712/atelier</div>
+
+  <div class="meta">
+    <b>zero-build · single-file · 60 fps</b><br>
+    truthful ODE solvers · live invariants<br>
+    draggable handles · prediction-first
+  </div>
+</body>
+</html>

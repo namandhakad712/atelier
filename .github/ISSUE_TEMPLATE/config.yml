@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Discussions — show your labs
+    url: https://github.com/namandhakad712/atelier/discussions
+    about: Share labs you generated, art-direction experiments, and teaching wins.
+  - name: 📖 skills.sh — install & harness matrix
+    url: https://skills.sh
+    about: How agent skills install across Claude Code, Cursor, Gemini CLI, Codex, and friends.

@@ -1,0 +1,52 @@
+name: Lab Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Audit all labs (static + runtime smoke)
+        run: |
+          node skills/atelier/scripts/audit-lab.mjs \
+            examples/coulomb-field-lab.html \
+            examples/damped-oscillator-phase.html \
+            examples/vsepr-orbital-3d.html \
+            visual-labs/physics/mass-spring-damper.html \
+            visual-labs/physics/damped-pendulum.html \
+            visual-labs/index.html
+
+      - name: Skill hygiene
+        run: |
+          LINES=$(wc -l < skills/atelier/SKILL.md)
+          echo "SKILL.md lines: $LINES (cap 220)"
+          test "$LINES" -le 220
+          # description must carry negative boundaries (false-trigger guard)
+          grep -q "Do NOT use for" skills/atelier/SKILL.md
+          # reference files must exist
+          for f in tier1-canvas2d tier2-threejs art-direction-systems cognitive-load domain-grammars gallery-hub cad-sculta-bridge; do
+            test -f "skills/atelier/references/$f.md"
+          done
+
+      - name: Headless render check (Chromium)
+        run: |
+          CHROME=$(google-chrome-stable --version >/dev/null 2>&1 && echo google-chrome-stable || echo chromium-browser)
+          $CHROME --headless=new --disable-gpu --no-sandbox --window-size=1440,900 \
+            --virtual-time-budget=10000 --screenshot=/tmp/t1.png \
+            "file://$PWD/visual-labs/physics/mass-spring-damper.html"
+          SIZE=$(stat -c%s /tmp/t1.png)
+          echo "screenshot bytes: $SIZE"
+          test "$SIZE" -gt 10000
