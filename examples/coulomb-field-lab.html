@@ -67,6 +67,31 @@
   .pill{flex:1; text-align:center; font-size:11.5px; padding:4px 0; cursor:pointer;
     border:1px solid var(--ink); background:transparent; letter-spacing:0.02em}
   .pill:hover{background:var(--ink); color:var(--paper)}
+  /* ---- Tactile Instrument Kit ---- */
+  input[type="range"]{-webkit-appearance:none;appearance:none;height:24px;
+    background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--neg) var(--pct,50%),rgba(20,20,20,0.14) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.22)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+    margin-top:-5px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#fff 0 18%,var(--paper) 60%);
+    border:1.5px solid var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,0.35),inset 0 1px 1px rgba(255,255,255,0.5);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(20,20,20,0.14)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--neg)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;
+    background:var(--paper);border:1.5px solid var(--ink)}
+  .dock, .ebar{
+    background:linear-gradient(180deg,rgba(255,255,255,0.5),rgba(255,255,255,0.08)),rgba(247,246,242,0.86);
+    backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 12px 32px -8px rgba(0,0,0,0.18)}
+  #exportBtn{position:absolute;right:210px;bottom:44px;display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--ink);background:var(--paper);padding:6px 13px;cursor:pointer;
+    font-size:12px;font-weight:600;transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  #exportBtn:hover{transform:translateY(-1px);box-shadow:0 4px 10px -2px rgba(0,0,0,0.2)}
   #regime{
     position:absolute; top:18px; left:18px; font-size:12px; letter-spacing:0.08em;
     text-transform:uppercase; color:var(--pos); opacity:0; transition:opacity .3s;
@@ -147,6 +172,7 @@
     U = <span id="e-u">0.00</span> μJ
     <div class="track"><div class="fill" id="e-fill"></div></div>
   </div>
+  <button id="exportBtn">⤓ Export lab card</button>
   <div id="caption"><b>Fig. 1</b> — field of two point charges · arrows: E · lines: integrated streamlines · loops: equipotentials</div>
 </section>
 
@@ -275,6 +301,35 @@ function computeFieldGeometry(){
   cache.lines = lines; cache.contours = contours; state.dirty = false;
 }
 const cache = { lines: [], contours: [] };
+
+/* ---- Pass-0 assets: cached procedural grain (no external images) ---- */
+const grain = document.createElement("canvas"); grain.width = grain.height = 90;
+{ const g = grain.getContext("2d");
+  for (let i = 0; i < 380; i++){
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? "20,20,20" : "255,255,255"},${(Math.random()*0.5+0.1).toFixed(2)})`;
+    g.fillRect(Math.random()*90, Math.random()*90, 1, 1);
+  }
+}
+let grainPattern = null;
+
+/* ---- Export Lab Card: canvas + title + equation + telemetry → PNG ---- */
+function exportLabCard(){
+  const card = document.createElement("canvas");
+  card.width = cv.width; card.height = cv.height + 120;
+  const c = card.getContext("2d");
+  c.fillStyle = "#F7F6F2"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(cv, 0, 120);
+  c.fillStyle = "#141414"; c.font = "700 30px 'Space Grotesk', sans-serif";
+  c.fillText("The Electric Field — Atelier Lab", 36, 56);
+  c.fillStyle = "#0F8A7B"; c.font = "17px 'IBM Plex Mono', monospace";
+  const fa = fluxAudit();
+  c.fillText(`∮E·dA = Q/ε₀  ·  Φ/pred = ${fa.qenc !== 0 ? fa.ratio.toFixed(3) : "0 = 0 ✓"}` +
+             `  ·  q₁ ${state.charges[0] ? state.charges[0].q.toFixed(1) : "—"} nC`, 36, 94);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+}
+document.getElementById("exportBtn").addEventListener("click", exportLabCard);
 
 /* Gauss flux audit through the sphere bounded by the drawn great circle.
    The field is 3D (charges at z = 0); integrating the full sphere makes
@@ -454,6 +509,17 @@ function draw(){
   for (let gx = 0; gx < W; gx += 40){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
   for (let gy = 0; gy < H; gy += 40){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
 
+  /* PASS 1b — atmospheric depth: studio vignette + procedural grain */
+  const topG = ctx.createRadialGradient(W/2, -H*0.1, 0, W/2, -H*0.1, H*1.1);
+  topG.addColorStop(0, "rgba(255,255,255,0.12)"); topG.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = topG; ctx.fillRect(0, 0, W, H);
+  const botG = ctx.createRadialGradient(W/2, H*1.15, 0, W/2, H*1.15, H*0.9);
+  botG.addColorStop(0, "rgba(0,0,0,0.08)"); botG.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = botG; ctx.fillRect(0, 0, W, H);
+  if (!grainPattern) grainPattern = ctx.createPattern(grain, "repeat");
+  ctx.save(); ctx.globalAlpha = 0.06; ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, W, H); ctx.restore();
+
   /* equipotentials: cool = negative, warm = positive, hairline swiss strokes */
   ctx.lineWidth = 1;
   ctx.strokeStyle = "rgba(29,78,216,0.34)";
@@ -512,12 +578,34 @@ function draw(){
   ctx.fillStyle = "#F7F6F2"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.rect(hx - 5, hy - 5, 10, 10); ctx.fill(); ctx.stroke();
 
-  /* charges */
+  /* PASS 3 — additive energy glow around charges (weak on light theme) */
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const c of state.charges){
+    const R = chargeR(c.q) * 2.1;
+    const gg = ctx.createRadialGradient(SX(c.x), SY(c.y), 0, SX(c.x), SY(c.y), R);
+    gg.addColorStop(0, c.q >= 0 ? "rgba(230,49,29,0.14)" : "rgba(29,78,216,0.14)");
+    gg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(SX(c.x), SY(c.y), R, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+
+  /* PASS 4 — tactile shaded charges with contact shadows + specular rims */
   for (const c of state.charges){
     const R = chargeR(c.q);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
     ctx.beginPath(); ctx.arc(SX(c.x), SY(c.y), R, 0, 7);
     ctx.fillStyle = c.q >= 0 ? "#E6311D" : "#1D4ED8"; ctx.fill();
+    ctx.restore();
+    const bg = ctx.createRadialGradient(SX(c.x) - R*0.35, SY(c.y) - R*0.35, R*0.1, SX(c.x), SY(c.y), R);
+    bg.addColorStop(0, c.q >= 0 ? "#F0705F" : "#6C97F0");
+    bg.addColorStop(0.55, c.q >= 0 ? "#E6311D" : "#1D4ED8");
+    bg.addColorStop(1, c.q >= 0 ? "#A81B10" : "#123A99");
+    ctx.beginPath(); ctx.arc(SX(c.x), SY(c.y), R, 0, 7); ctx.fillStyle = bg; ctx.fill();
     ctx.strokeStyle = "rgba(20,20,20,0.65)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(SX(c.x) - R*0.3, SY(c.y) - R*0.35, R*0.45, -2.6, -0.6);
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = "#F7F6F2";
     ctx.font = "600 13px 'IBM Plex Mono', monospace";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -543,6 +631,12 @@ function draw(){
   ctx.beginPath(); ctx.arc(SX(state.test.x), SY(state.test.y), 7, 0, 7);
   ctx.fillStyle = "#0F8A7B"; ctx.fill();
   ctx.strokeStyle = "#F7F6F2"; ctx.lineWidth = 2; ctx.stroke();
+  /* first-load affordance: pulsing rings on draggable test charge */
+  if (!state.drag){
+    const pulse = (Math.sin(performance.now() / 300) + 1) / 2;
+    ctx.beginPath(); ctx.arc(SX(state.test.x), SY(state.test.y), 10 + pulse * 8, 0, 7);
+    ctx.strokeStyle = `rgba(15,138,123,${0.3 - pulse * 0.2})`; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   /* ghost trail of the test charge (fixed-interval strobes teach rate-of-change) */
   ctx.save(); ctx.globalAlpha = 0.3;
   for (const s of state.strobes){

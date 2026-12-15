@@ -7,7 +7,7 @@
 <p align="center">
   <a href="#install"><img alt="install" src="https://img.shields.io/badge/install-npx_skills_add-namandhakad712%2Fatelier-141414?style=flat-square"></a>
   <a href="https://github.com/namandhakad712/atelier/actions/workflows/audit.yml"><img alt="Lab Audit" src="https://img.shields.io/github/actions/workflow/status/namandhakad712/atelier/audit.yml?branch=main&label=lab%20audit&style=flat-square"></a>
-  <img alt="version" src="https://img.shields.io/badge/version-1.0.0-E6311D?style=flat-square">
+  <img alt="version" src="https://img.shields.io/badge/version-2.0.0--tactile_E6311D?style=flat-square">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-0F8A7B?style=flat-square"></a>
   <a href="https://github.com/namandhakad712/atelier/discussions"><img alt="discussions" src="https://img.shields.io/badge/show_your_labs-discussions-1D4ED8?style=flat-square"></a>
 </p>
@@ -64,6 +64,7 @@ and frees the aesthetics:
 | **Cognitive load caps** (Sweller/Mayer): ≤ 4 sliders, ≥ 82 % canvas, ≤ 250 words, labels pinned to geometry, opacity layering `1.0 / 0.3 / 0.12` | **Color psychology**: one surface family, semantic accents, colorblind-safe ramps |
 | **Prediction-first challenge** that auto-resolves when the learner's drag reaches the computed regime | **5-step silent reasoning protocol** before any code — misconception target first |
 | **60 fps on integrated GPUs** — DPR ≤ 2, bounded strobes, pooled 3D meshes, no per-frame allocation | **UI mirrors the user's language** — labels, challenges, badges; identifiers stay ASCII |
+| **Extra-mile craft pass** *(v2.0)* — 4-pass Canvas rendering (grain → trails → additive glow → shaded bodies), `RoomEnvironment` PBR + ACES + `MeshPhysicalMaterial` in 3D, **Tactile Instrument Kit** sliders, ≥ 2 domain visualizers, **1-click Export Lab Card PNG** | A lab that stops at correct equations ships as a student prototype — craft is audited, not hoped for |
 
 ## 🖼 Three movements, three labs
 

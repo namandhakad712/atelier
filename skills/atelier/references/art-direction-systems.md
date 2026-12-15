@@ -179,3 +179,87 @@ Rules: every color in HUD/canvas/labels references a token (canvas constants mir
 values); the three accent tokens carry the *same meaning* as their canvas counterparts; a
 movement swap is a token swap, not a rewrite. Ghost/strobe layers use `opacity` values from the
 layering spec (0.30 / 0.12), never new colors.
+
+## The Tactile Instrument Kit (mandatory in every lab)
+
+Raw browser controls instantly read as a student prototype. This ~45-line kit is the default
+chrome for every lab — copy it, re-token the colors, ship. It encodes four ideas: atmospheric
+surface depth, progress-filled tactile sliders, machined glass panels, and crisp motion.
+
+```css
+/* ---- Tactile Instrument Kit (v2) ---- */
+/* 1. Atmospheric depth: layer a studio vignette + procedural grain over --surface.
+      The grain is a tiny cached <canvas> pattern (see tier templates' makeGrain()),
+      not an external image — keeps labs offline-clean. */
+body{background:
+  radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,0.10), transparent 60%),
+  radial-gradient(140% 120% at 50% 115%, rgba(0,0,0,0.10), transparent 55%),
+  var(--surface)}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:0.06;z-index:1}
+
+/* 2. Tactile range sliders: progress-filled track via --pct, machined thumb.
+      JS sets el.style.setProperty('--pct', pct+'%') on input. */
+input[type="range"]{-webkit-appearance:none;appearance:none;height:26px;
+  background:transparent;cursor:ew-resize}
+input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent-input) var(--pct,50%),var(--track,rgba(20,20,20,0.14)) var(--pct,50%));
+  box-shadow:inset 0 1px 1px rgba(0,0,0,0.22)}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+  margin-top:-5.5px;border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,#fff 0 18%,var(--surface) 60%);
+  border:1.5px solid var(--ink);
+  box-shadow:0 1px 4px rgba(0,0,0,0.35),inset 0 1px 1px rgba(255,255,255,0.5);
+  transition:box-shadow .18s cubic-bezier(0.22,1,0.36,1),transform .18s cubic-bezier(0.22,1,0.36,1)}
+input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type="range"]:active::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(37,99,235,0.18),0 1px 4px rgba(0,0,0,0.35)}
+input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:var(--track,rgba(20,20,20,0.14))}
+input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--accent-input)}
+input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+  background:var(--surface);border:1.5px solid var(--ink);
+  box-shadow:0 1px 4px rgba(0,0,0,0.35)}
+
+/* 3. Machined glass panels (HUD, docks, title blocks) */
+.panel{background:linear-gradient(180deg,rgba(255,255,255,0.16),rgba(255,255,255,0.04)),
+  rgba(255,255,255,0.82);
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+  border:1px solid var(--border,rgba(20,20,20,0.10));border-radius:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 12px 32px -8px rgba(0,0,0,0.18)}
+
+/* 4. Preset pills & transport buttons — segmented, tactile, spring-eased */
+.pill,.tbtn{border:1px solid var(--border,rgba(20,20,20,0.16));background:
+  linear-gradient(180deg,rgba(255,255,255,0.5),rgba(255,255,255,0.1)),var(--surface);
+  border-radius:999px;padding:5px 13px;font:600 12px var(--font-mono);cursor:pointer;
+  transition:transform .18s cubic-bezier(0.22,1,0.36,1),box-shadow .18s cubic-bezier(0.22,1,0.36,1)}
+.pill:hover,.tbtn:hover{transform:translateY(-1px);box-shadow:0 4px 10px -2px rgba(0,0,0,0.2)}
+.pill:active,.tbtn:active{transform:translateY(0) scale(0.97)}
+.pill.on{background:var(--accent-input);color:#fff;border-color:var(--accent-input)}
+
+/* 5. Export-lab-card button (camera action) sits in the transport strip */
+#exportBtn{display:inline-flex;align-items:center;gap:6px}
+```
+
+Dark movements (Darkroom, Obsidian) invert the recipe: swap `rgba(255,255,255,…)` glass stops
+for `rgba(255,255,255,0.05)` fills, keep `inset 0 1px 0 rgba(255,255,255,0.08)`, and raise the
+grain opacity to `0.08` so machined texture survives the dark surface. Slider `--track` becomes
+`rgba(255,255,255,0.16)`.
+
+## Extra-Mile Craft (the anti-"working-math-is-enough" rule)
+
+A lab that stops at correct equations ships flat. After the physics passes the audit, run the
+**Extra-Mile Pass** — at least **2 domain visualizers** beyond the core object, drawn from
+(matched to the concept, not bolted on):
+
+- scalar potential **heatmap / contour map** behind the apparatus
+- **vector decomposition** arrows (components, not just resultants)
+- **phase-space attractor** or energy-partition bar (the dual-view inset counts when coupled)
+- **streamlines / flow ribbons** with velocity-tapered width and alpha
+- **Fourier spectrum** / frequency-domain panel; Web Audio harmonic sonification
+- **shockwave / impulse rings** on collisions, releases, switches
+- camera **preset transitions** (damped glide between saved viewpoints) · **cross-section
+  cutaway** toggle (3D)
+- **1-click Export Lab Card PNG** (required — see below)
+
+Controls are always custom-styled (the kit above — zero raw range inputs), and every lab ships
+the **Export Lab Card** action: composite the live canvas + title + governing equation + current
+telemetry onto an offscreen canvas and download via `canvas.toBlob()` (~30 lines, zero deps;
+`html2canvas` from ESM CDN only for DOM-heavy split essays). Learners share what they can save.

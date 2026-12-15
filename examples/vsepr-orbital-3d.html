@@ -47,6 +47,28 @@
     padding:7px 13px; cursor:pointer; border:2px solid var(--ink); background:var(--paper)}
   .pill:hover{background:var(--yellow)}
   .pill.on{background:var(--ink); color:var(--paper)}
+  /* ---- Tactile Instrument Kit ---- */
+  input[type="range"]{-webkit-appearance:none;appearance:none;height:24px;
+    background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--red) var(--pct,50%),rgba(38,36,31,0.16) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.25)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+    margin-top:-5px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#fff 0 18%,var(--paper) 60%);
+    border:1.5px solid var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,0.4),inset 0 1px 1px rgba(255,255,255,0.5);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(38,36,31,0.16)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--red)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;
+    background:var(--paper);border:1.5px solid var(--ink)}
+  #exportBtn{font-family:"Space Mono",monospace;font-size:11.5px;font-weight:700;
+    padding:7px 12px;cursor:pointer;border:2px solid var(--ink);background:var(--paper);
+    box-shadow:3px 3px 0 var(--ink);transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  #exportBtn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  #exportBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
   .sep{width:2px; height:26px; background:var(--ink); margin:0 4px}
   .ctl{display:flex; align-items:center; gap:7px; font-size:11px}
   .ctl label{font-family:"Space Mono",monospace; letter-spacing:0.03em; color:var(--ink-soft)}
@@ -111,6 +133,8 @@
   <div class="sep"></div>
   <div class="ctl"><label>LP BULK</label><input id="bulk" type="range" min="1" max="4" step="0.1" value="2"><span id="bulkV" style="font-family:'Space Mono',monospace">2.0×</span></div>
   <div class="ctl"><label>RELAX</label><input id="relax" type="range" min="0" max="1" step="0.05" value="1"><span id="relaxV" style="font-family:'Space Mono',monospace">ON</span></div>
+  <div class="sep"></div>
+  <div class="pill" id="exportBtn" title="Export lab card as PNG">⤓ CARD</div>
 </div>
 
 <script type="importmap">
@@ -124,6 +148,7 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 /* ================= STATE → SOLVER (sphere-constrained repulsion) =================
    Each domain i lives on the unit sphere. Free coordinate = tangent velocity.
@@ -194,16 +219,21 @@ function stepDomains(dt){
 
 /* ================= SCENE ================= */
 const stage = document.getElementById("stage");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xF5F3EE);
 scene.fog = new THREE.Fog(0xF5F3EE, 12, 30);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
 camera.position.set(3.4, 2.4, 4.6);
@@ -219,17 +249,35 @@ key.shadow.mapSize.set(1024, 1024);
 scene.add(key);
 const fill = new THREE.DirectionalLight(0xF2B705, 0.25); fill.position.set(-5, -2, -4); scene.add(fill);
 
-/* workbench plinth */
+/* workbench plinth — lacquered */
 const plinth = new THREE.Mesh(
   new THREE.CylinderGeometry(2.6, 2.8, 0.22, 64),
-  new THREE.MeshStandardMaterial({ color: 0xE1DDD2, roughness: 0.9 })
+  new THREE.MeshPhysicalMaterial({ color: 0xE1DDD2, roughness: 0.85, clearcoat: 0.25, clearcoatRoughness: 0.4 })
 );
 plinth.position.y = -2.1; plinth.receiveShadow = true; scene.add(plinth);
 
-/* central atom */
+/* grounded pedestal with radial alpha fade (studio, not void) */
+const pedestal = new THREE.Mesh(
+  new THREE.CircleGeometry(9, 64).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({
+    color: 0xE1DDD2, roughness: 0.9, transparent: true,
+    alphaMap: (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 256;
+      const g = c.getContext("2d");
+      const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.6, "rgba(255,255,255,1)");
+      rg.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    })(),
+  })
+);
+pedestal.position.y = -2.34; pedestal.receiveShadow = true; scene.add(pedestal);
+
+/* central atom — clearcoat lacquer */
 const atom = new THREE.Mesh(
   new THREE.SphereGeometry(0.55, 48, 32),
-  new THREE.MeshStandardMaterial({ color: 0x26241F, roughness: 0.35 })
+  new THREE.MeshPhysicalMaterial({ color: 0x26241F, roughness: 0.32, metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.18 })
 );
 atom.castShadow = true; scene.add(atom);
 
@@ -240,7 +288,7 @@ for (let i = 0; i < 6; i++){
   const isLPLook = false;
   const bond = new THREE.Mesh(
     new THREE.SphereGeometry(0.34, 32, 24),
-    new THREE.MeshStandardMaterial({ color: 0x1D4ED8, roughness: 0.3 })
+    new THREE.MeshPhysicalMaterial({ color: 0x1D4ED8, roughness: 0.22, clearcoat: 0.75, clearcoatRoughness: 0.15 })
   );
   const stick = new THREE.Mesh(
     new THREE.CylinderGeometry(0.045, 0.045, 1, 12),
@@ -336,6 +384,25 @@ function classify(){
   return { name, sub: `AX${n - nLP}${nLP ? "E" + nLP : ""} · ${n} electron domains` };
 }
 const nBond = () => state.domains.filter(d => !d.lp).length;
+
+/* ---- Export Lab Card: renderer frame + equation + telemetry → PNG ---- */
+function exportLabCard(){
+  renderer.render(scene, camera);
+  const card = document.createElement("canvas");
+  card.width = renderer.domElement.width; card.height = renderer.domElement.height + 130;
+  const c = card.getContext("2d");
+  c.fillStyle = "#F5F3EE"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(renderer.domElement, 0, 130);
+  c.fillStyle = "#26241F"; c.font = "900 46px Archivo, sans-serif";
+  c.fillText("VSEPR GEOMETRY — ATELIER LAB", 40, 62);
+  c.fillStyle = "#0E8A78"; c.font = "24px 'Space Mono', monospace";
+  c.fillText(`E_repulsion = ∑ wᵢwⱼ/dᵢⱼ²  ·  E = ${repulsionEnergy().toFixed(2)}  ·  ` +
+             `${document.getElementById("g-name").textContent} · ${document.getElementById("g-sub").textContent}`, 40, 102);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+}
+document.getElementById("exportBtn").addEventListener("click", exportLabCard);
 
 /* angle extremes */
 function angleStats(){

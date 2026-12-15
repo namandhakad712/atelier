@@ -186,6 +186,43 @@ async function staticAudit(file) {
   // opacity layering signal: at least one low-opacity structural layer
   if (/0\.1[0-9]?|0\.12|0\.15/.test(html)) report(abs, "PASS", "low-opacity structural layer present");
   else report(abs, "WARN", "no low-opacity (~0.12) structural layer — grid competing with focus");
+
+  // 9. v2.0 extra-mile craft checks -------------------------------------------------
+  const isTier2 = /type\s*=\s*["']importmap["']|three/i.test(html) && !isGallery;
+
+  // custom tactile sliders (no raw unstyled range inputs)
+  const hasSliders = /<input[^>]+type\s*=\s*["']range["']/i.test(html);
+  if (hasSliders) {
+    if (/-webkit-appearance\s*:\s*none|appearance\s*:\s*none/.test(html) &&
+        /::-webkit-slider-thumb/.test(html))
+      report(abs, "PASS", "tactile sliders styled (appearance:none + custom thumb)");
+    else report(abs, "WARN", "raw unstyled range sliders — apply the Tactile Instrument Kit");
+  } else report(abs, "PASS", "no range sliders (handles/presets only)");
+
+  // visual depth signals
+  const tier1Depth = /createRadialGradient|createLinearGradient|shadowBlur|createPattern/.test(html);
+  const tier2Depth = /PMREMGenerator|RoomEnvironment|MeshPhysicalMaterial|ACESFilmicToneMapping/.test(html);
+  if (isGallery) report(abs, "PASS", "gallery — depth signals not applicable");
+  else if (isTier2) {
+    if (tier2Depth) report(abs, "PASS", "studio depth signals present (PMREM/Physical/ACES)");
+    else report(abs, "FAIL", "unlit 3D — add RoomEnvironment+PMREM, ACESFilmicToneMapping, MeshPhysicalMaterial");
+  } else {
+    if (tier1Depth) report(abs, "PASS", "canvas depth signals present (gradients/shadowBlur/pattern)");
+    else report(abs, "FAIL", "flat stick-figure canvas — add multi-pass rendering: gradients, contact shadows, grain");
+  }
+
+  // additive glow / composite craft (tier 1)
+  if (!isGallery && !isTier2) {
+    if (/globalCompositeOperation\s*=\s*["']?lighter/.test(html))
+      report(abs, "PASS", "additive glow pass present (composite 'lighter')");
+    else report(abs, "WARN", "no additive glow pass — energy/fields render flat");
+  }
+
+  // export lab card wired
+  if (isGallery) report(abs, "PASS", "gallery — export not applicable");
+  else if (/toBlob|toDataURL|html2canvas/.test(html))
+    report(abs, "PASS", "Export Lab Card wired (toBlob/toDataURL/html2canvas)");
+  else report(abs, "FAIL", "no Export Lab Card — add the 1-click PNG snapshot action");
 }
 
 /* ---------- headless stage ---------- */

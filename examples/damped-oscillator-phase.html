@@ -52,6 +52,29 @@
   .pill{font-size:11.5px; letter-spacing:0.05em; padding:5px 12px; cursor:pointer;
     border:1px solid var(--line); background:#fff}
   .pill:hover{border-color:var(--cobalt); color:var(--cobalt)}
+  /* ---- Tactile Instrument Kit ---- */
+  input[type="range"]{-webkit-appearance:none;appearance:none;height:24px;
+    background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--cobalt) var(--pct,50%),rgba(42,52,64,0.16) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.22)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+    margin-top:-5px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#fff 0 18%,#FAFBFD 60%);
+    border:1.5px solid var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,0.35),inset 0 1px 1px rgba(255,255,255,0.5);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(42,52,64,0.16)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--cobalt)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;
+    background:#FAFBFD;border:1.5px solid var(--ink)}
+  .tbtn{background:linear-gradient(180deg,rgba(255,255,255,0.5),rgba(255,255,255,0.1)),#FAFBFD;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.3),0 1px 3px rgba(0,0,0,0.12);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  .tbtn:hover{transform:translateY(-1px)}
+  .tbtn:active{transform:translateY(0) scale(0.97)}
+  #exportBtn{display:inline-flex;align-items:center;gap:6px}
 
   /* drafting title block */
   #titleblock{
@@ -118,6 +141,7 @@
   <div class="ctl"><label>STIFFNESS k</label><input id="k" type="range" min="5" max="60" step="1" value="20"><span class="val" id="kV">20 N/m</span></div>
   <div class="ctl"><label>DAMPING c</label><input id="c" type="range" min="0" max="18" step="0.1" value="2"><span class="val" id="cV">2.0 N·s/m</span></div>
   <div class="ctl"><label>SOUND</label><input id="snd" type="range" min="0" max="1" step="0.05" value="0"><span class="val" id="sndV">OFF</span></div>
+  <button class="tbtn" id="exportBtn" title="Export lab card as PNG">⤓ CARD</button>
   <div class="pills">
     <div class="pill" data-c="1">UNDER</div>
     <div class="pill" data-c="8.944">CRITICAL</div>
@@ -143,6 +167,39 @@ const state = {
 };
 const HIST_MAX = 900;
 const H = 1 / 240; let acc = 0;
+
+/* ---- Pass-0 assets: cached procedural grain (drafting-paper tooth) ---- */
+const grain = document.createElement("canvas"); grain.width = grain.height = 90;
+{ const g = grain.getContext("2d");
+  for (let i = 0; i < 380; i++){
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? "42,52,64" : "255,255,255"},${(Math.random()*0.5+0.1).toFixed(2)})`;
+    g.fillRect(Math.random()*90, Math.random()*90, 1, 1);
+  }
+}
+let grainPattern = null;
+
+/* ---- Export Lab Card: 3-panel composite + equation + telemetry → PNG ---- */
+function exportLabCard(){
+  drawStage(); drawTime(); drawPhase();                 // ensure fresh frames
+  const card = document.createElement("canvas");
+  card.width = 1600; card.height = 1100;
+  const c = card.getContext("2d");
+  c.fillStyle = "#FAFBFD"; c.fillRect(0, 0, 1600, 1100);
+  const s = 0.57;                                       // 1440-wide panels scaled in
+  c.drawImage(panels.cvStage.el, 20, 150, panels.cvStage.W * s, panels.cvStage.H * s);
+  c.drawImage(panels.cvTime.el, 24 + panels.cvStage.W * s, 150, panels.cvTime.W * s, panels.cvTime.H * s);
+  c.drawImage(panels.cvPhase.el, 28 + (panels.cvStage.W + panels.cvTime.W) * s, 150, panels.cvPhase.W * s, panels.cvPhase.H * s);
+  c.fillStyle = "#2A3440"; c.font = "900 44px Archivo, sans-serif";
+  c.fillText("DAMPED OSCILLATOR — ATELIER LAB", 40, 70);
+  c.fillStyle = "#0E8A78"; c.font = "24px 'IBM Plex Mono', monospace";
+  const en = energy();
+  c.fillText(`m·ẍ + c·ẋ + k·x = 0  ·  E = ${en.E.toFixed(3)} J  ·  ζ = ${zeta().toFixed(2)}  ·  t = ${state.t.toFixed(2)} s`, 40, 112);
+  c.strokeStyle = "rgba(42,52,64,0.35)"; c.strokeRect(1, 1, 1598, 1098);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+}
+document.getElementById("exportBtn").addEventListener("click", exportLabCard);
 
 function stepPhysics(s, dt){
   const a = (-s.k * s.x - s.c * s.v) / s.m;
@@ -301,6 +358,13 @@ function drawGrid(p){
   ctx.lineWidth = 1;
   for (let gx = 0; gx < W; gx += 32){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
   for (let gy = 0; gy < H; gy += 32){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+  /* atmospheric depth: vignette + grain on every panel */
+  const botG = ctx.createRadialGradient(W/2, H*1.15, 0, W/2, H*1.15, H*0.9);
+  botG.addColorStop(0, "rgba(0,0,0,0.07)"); botG.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = botG; ctx.fillRect(0, 0, W, H);
+  if (!grainPattern) grainPattern = ctx.createPattern(grain, "repeat");
+  ctx.save(); ctx.globalAlpha = 0.06; ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, W, H); ctx.restore();
 }
 function drawGround(ctx, y, x0, x1){
   ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 2;
@@ -348,19 +412,46 @@ function drawStage(){
   ctx.beginPath(); ctx.moveTo(70, cy); ctx.lineTo(bx + 20, cy); ctx.stroke();
   ctx.fillStyle = "#2A3440"; ctx.fillRect(70, cy - 16, cylW, 32);
   ctx.fillStyle = "#FAFBFD"; ctx.fillRect(70 + cylW - 10, cy - 8, 12, 16);
-  /* draggable damper knob (handle #2) */
+  /* draggable damper knob (handle #2) — machined */
   const kx = toPx(state.x * 0.45), ky = y - 30;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
   ctx.beginPath(); ctx.arc(kx, ky, 13, 0, 7);
   ctx.fillStyle = state.drag === "damper" ? "#D5281B" : "#FAFBFD";
   ctx.fill(); ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  const kg = ctx.createRadialGradient(kx - 4, ky - 5, 1, kx, ky, 13);
+  kg.addColorStop(0, "rgba(255,255,255,0.55)"); kg.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.beginPath(); ctx.arc(kx, ky, 13, 0, 7); ctx.fillStyle = kg; ctx.fill();
+  if (!state.drag && state.t < 4){
+    const pulse = (Math.sin(performance.now() / 300) + 1) / 2;
+    ctx.beginPath(); ctx.arc(kx, ky, 17 + pulse * 7, 0, 7);
+    ctx.strokeStyle = `rgba(213,40,27,${0.3 - pulse * 0.2})`; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   ctx.beginPath(); ctx.moveTo(kx, ky - 9); ctx.lineTo(kx, ky + 9); ctx.stroke();
 
-  /* block */
+  /* block — shaded: contact shadow, key-light gradient, specular rim */
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
   ctx.fillStyle = state.drag === "block" ? "#D5281B" : "#2A3440";
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(bx - 34, y - 92, 68, 92, 4);
   else ctx.rect(bx - 34, y - 92, 68, 92);
   ctx.fill();
+  ctx.restore();
+  const bg = ctx.createLinearGradient(bx - 34, y - 92, bx + 6, y);
+  bg.addColorStop(0, state.drag === "block" ? "#E85347" : "#465465");
+  bg.addColorStop(0.55, state.drag === "block" ? "#D5281B" : "#2A3440");
+  bg.addColorStop(1, state.drag === "block" ? "#9E1A10" : "#1B232C");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx - 34, y - 92, 68, 92, 4);
+  else ctx.rect(bx - 34, y - 92, 68, 92);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx - 33.2, y - 91.2, 66.4, 90.4, 3.5);
+  ctx.stroke();
   ctx.fillStyle = "#FAFBFD";
   ctx.font = "600 12px 'IBM Plex Mono', monospace";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -446,6 +537,15 @@ function drawPhase(){
   }
   ctx.fillStyle = "#D5281B";
   ctx.beginPath(); ctx.arc(cx + state.x * S, cy - state.v * S * 0.7, 4.5, 0, 7); ctx.fill();
+  /* PASS 3 — additive energy glow at the tracking dot */
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const eg = ctx.createRadialGradient(cx + state.x * S, cy - state.v * S * 0.7, 0,
+                                      cx + state.x * S, cy - state.v * S * 0.7, 26);
+  eg.addColorStop(0, "rgba(213,40,27,0.16)"); eg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = eg; ctx.beginPath();
+  ctx.arc(cx + state.x * S, cy - state.v * S * 0.7, 26, 0, 7); ctx.fill();
+  ctx.restore();
 }
 
 function drawStatic(){ drawStage(); drawTime(); drawPhase(); }

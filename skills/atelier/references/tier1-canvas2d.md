@@ -26,6 +26,88 @@ Non-negotiables baked into this skeleton:
 5. **Zero DOM creation inside `requestAnimationFrame`.** The frame loop touches canvas only.
 6. **Live invariant readout + phase-space inset** with a tracking dot coupled to the drag.
 
+## Multi-Pass Rendering (mandatory — no flat 1px stick figures)
+
+Every Tier 1 lab renders in **4 ordered passes** per frame. The order is load-bearing:
+backdrop → trails → glow → bodies.
+
+```js
+/* ---- Pass 0 (once): cached procedural grain, no external images ---- */
+const grain = document.createElement("canvas"); grain.width = grain.height = 90;
+const g = grain.getContext("2d");
+for (let i = 0; i < 380; i++){
+  g.fillStyle = `rgba(${Math.random()<0.5?"20,20,20":"255,255,255"},${(Math.random()*0.5+0.1).toFixed(2)})`;
+  g.fillRect(Math.random()*90, Math.random()*90, 1, 1);
+}
+let grainPattern = null;                     // created lazily from main ctx
+function grainLayer(ctx){
+  if (!grainPattern) grainPattern = ctx.createPattern(grain, "repeat");
+  ctx.save(); ctx.globalAlpha = 0.06; ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+/* studio vignette: two radial passes, drawn under everything */
+function vignette(ctx){
+  const top = ctx.createRadialGradient(W/2, -H*0.1, 0, W/2, -H*0.1, H*1.1);
+  top.addColorStop(0, "rgba(255,255,255,0.10)"); top.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = top; ctx.fillRect(0, 0, W, H);
+  const bot = ctx.createRadialGradient(W/2, H*1.15, 0, W/2, H*1.15, H*0.9);
+  bot.addColorStop(0, "rgba(0,0,0,0.10)"); bot.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = bot; ctx.fillRect(0, 0, W, H);
+}
+
+/* ---- the frame, in order ---- */
+function draw(){
+  /* PASS 1 — textured studio backdrop & coordinate field */
+  ctx.clearRect(0, 0, W, H);
+  drawGrid(ctx);            // major/minor ticks, structural layer @ ~0.12 alpha
+  vignette(ctx);
+  grainLayer(ctx);
+  // optional: scalar heatmap / equipotential contours behind the apparatus
+
+  /* PASS 2 — strobe ghost trails & streamlines (tapered, alpha-ramped) */
+  for (let i = 0; i < state.strobes.length; i++){
+    ctx.globalAlpha = 0.30 * (i + 1) / state.strobes.length;   // older = fainter
+    drawGhost(ctx, state.strobes[i]);
+  }
+  ctx.globalAlpha = 1;
+  // curved streamlines with velocity-tapered lineWidth for fields/flow
+
+  /* PASS 3 — additive energy/field glow (light-theme: keep weak, 0.10–0.18) */
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  drawEnergyGlows(ctx);      // radial halos on charges, crests, beams, resonant nodes
+  ctx.restore();
+
+  /* PASS 4 — tactile shaded bodies & pinned callouts */
+  drawShadedBodies(ctx);     // below
+  drawPinnedCallouts(ctx);   // geometry-anchored labels, semantic colors
+}
+```
+
+Shading recipe for bodies (Pass 4) — this is what turns a `fillRect` into a machined object:
+
+```js
+function shadedBlock(ctx, x, y, w, h, r, base /*e.g. "#2A3440"*/){
+  /* contact shadow first */
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+  roundRect(ctx, x, y, w, h, r); ctx.fillStyle = base; ctx.fill();
+  ctx.restore();
+  /* body gradient: key light from upper-left */
+  const g = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+  g.addColorStop(0, lighten(base, 0.18)); g.addColorStop(0.55, base);
+  g.addColorStop(1, darken(base, 0.22));
+  roundRect(ctx, x, y, w, h, r); ctx.fillStyle = g; ctx.fill();
+  /* specular rim: 1px light on top-left arc */
+  ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
+  roundRect(ctx, x + 0.75, y + 0.75, w - 1.5, h - 1.5, r); ctx.stroke();
+}
+/* spheres: createRadialGradient(cx - r*0.35, cy - r*0.35, r*0.1, cx, cy, r) */
+```
+
+First-load affordance: draggable handles get 2–3 pulsing concentric rings (radius oscillates
+with the clamped `dt` clock, alpha 0.25→0.05) until the learner's first `pointerdown`.
+
 ## Complete skeleton
 
 ```html
@@ -342,6 +424,32 @@ requestAnimationFrame(frame);
 ## Adaptation checklist (swap the physics, keep the spine)
 
 Replace in this order — everything else stays:
+
+0. **Wire the Tactile Instrument Kit** (art-direction-systems.md): grain layer + vignette +
+   custom `--pct` sliders + glass panels + export button. Add the 4-pass `draw()` above.
+   Export PNG helper (~30 lines, zero deps):
+   ```js
+   function exportLabCard(){
+     const card = document.createElement("canvas");
+     card.width = cv.width; card.height = cv.height + 120;
+     const c = card.getContext("2d");
+     c.fillStyle = "#F8F7F4"; c.fillRect(0, 0, card.width, card.height);
+     c.drawImage(cv, 0, 120);                        // live frame
+     c.fillStyle = "#1E293B";
+     c.font = "700 28px 'Space Grotesk', sans-serif";
+     c.fillText("Mass–Spring–Damper — Atelier Lab", 32, 52);
+     c.font = "16px ui-monospace, monospace"; c.fillStyle = "#0D9488";
+     c.fillText("m·ẍ + c·ẋ + k·x = 0   ·   E = " + energy().E.toFixed(3) + " J   ·   t = "
+                + state.t.toFixed(2) + " s", 32, 88);
+     card.toBlob(b => {
+       const a = document.createElement("a");
+       a.href = URL.createObjectURL(b);
+       a.download = "atelier-lab-card.png"; a.click();
+       URL.revokeObjectURL(a.href);
+     }, "image/png");
+   }
+   /* <button id="exportBtn" class="tbtn">⤓ Export card</button> → exportLabCard() */
+   ```
 
 1. **`state`** — independent variables first (they become HUD sliders), dynamic state next.
 2. **`stepPhysics`** — the real equations of motion. Stiff systems (spring k > ~500, RLC, orbital

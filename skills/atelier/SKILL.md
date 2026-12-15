@@ -12,7 +12,7 @@ description: >-
 license: MIT
 metadata:
   author: namandhakad712
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Atelier — Studio-Grade Visual Labs
@@ -105,6 +105,32 @@ paragraphs, zero modals, zero quiz dialogs.
 - **Banned anti-patterns.** No multiple-choice quiz popups, no multi-paragraph textbook essays
   inside the HTML (≤ 250 words visible text), no broken external asset URLs (must work offline
   once cached), no decorative gradients, no neon-on-black unless the phenomenon emits light.
+
+## The Extra-Mile Craft Pass (mandatory — "working math" is where polish starts)
+
+Correct equations with flat 1px lines and raw browser sliders ship as student prototypes. After
+the physics passes, run this pass — the audit checks it:
+
+1. **Tactile Instrument Kit** (`references/art-direction-systems.md`): custom `--pct` sliders,
+   machined glass panels, atmospheric depth (cached procedural grain + studio vignette).
+   **Zero raw unstyled `input[type=range]`.**
+2. **Tier 1 — 4-pass rendering** (`references/tier1-canvas2d.md`): textured backdrop & grid →
+   alpha-ramped ghost ribbons → additive glow (`globalCompositeOperation = 'lighter'`, weak on
+   light themes) → shaded bodies (radial/linear gradients, specular rims, `shadowBlur` contact
+   shadows) + pulsing affordance rings on handles.
+3. **Tier 2 — cinematic studio** (`references/tier2-threejs.md`): `RoomEnvironment` + PMREM IBL,
+   `ACESFilmicToneMapping`, `MeshPhysicalMaterial` (clearcoat/transmission), grounded pedestal
+   with radial fade; `EffectComposer` + `UnrealBloomPass` only when the topic emits light.
+   What-If presets glide the camera (damped easeOutCubic).
+4. **≥ 2 extra-mile domain visualizers** beyond the core object — matched to the concept, never
+   bolted on: scalar heatmap/contours · vector decomposition arrows · velocity-tapered
+   streamlines · energy-partition bars · Fourier spectrum · sonification · shockwave rings ·
+   preset camera transitions · cross-section cutaway (3D). The dual-view inset counts when
+   drag-coupled.
+5. **Export Lab Card (PNG)** — 1-click button in the transport strip: composite live canvas +
+   title + governing equation + telemetry onto an offscreen canvas → `toBlob()` download
+   (~30 lines, zero deps; `html2canvas` ESM CDN only for DOM-heavy split essays). Learners
+   share what they can save.
 
 ## Section D — Conversational Companion Protocol
 

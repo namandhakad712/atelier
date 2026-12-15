@@ -27,6 +27,122 @@ Non-negotiables baked into this skeleton:
    `MeshStandardMaterial` PBR, soft shadows. No pitch-black voids, no neon emissive glow.
 6. **Live invariant readout** in `tabular-nums`, updated with `textContent` only.
 
+/* ---------- 2. RENDERER / SCENE / CINEMATIC STUDIO LIGHTING ---------- */
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));       // iGPU budget
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;                 // filmic, not 1998-GL
+renderer.toneMappingExposure = 1.08;
+stage.appendChild(renderer.domElement);
+
+/* Image-based lighting: RoomEnvironment → PMREM → scene.environment.
+   This one move is what separates "unlit plastic" from hardware-render grade. */
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();                                                    // env is baked; free it
+
+scene.background = new THREE.Color(0xF8F7F4);
+scene.fog = new THREE.Fog(0xF8F7F4, 18, 42);
+
+/* Keep ONE directional key for shadows; IBL supplies ambient/specular. */
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(6, 9, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = key.shadow.camera.bottom = -8;
+key.shadow.camera.right = key.shadow.camera.top = 8;
+key.shadow.bias = -0.0004;                                          // kill acne
+scene.add(key);
+
+/* grounded pedestal: radial-alpha grid plane so objects sit in a studio, not a void */
+const pedestal = new THREE.Mesh(
+  new THREE.CircleGeometry(14, 64).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({
+    color: 0xEFECE6, roughness: 0.9, metalness: 0,
+    transparent: true,
+    alphaMap: (() => {                    // radial alpha fade, generated — no assets
+      const c = document.createElement("canvas"); c.width = c.height = 256;
+      const g = c.getContext("2d");
+      const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.62, "rgba(255,255,255,1)");
+      rg.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    })(),
+  })
+);
+pedestal.receiveShadow = true; scene.add(pedestal);
+```
+
+Physical materials — the default for every lab body:
+
+```js
+/* machined metal (masses, mechanisms) */
+new THREE.MeshPhysicalMaterial({
+  color: 0x8F98A3, metalness: 0.9, roughness: 0.32,
+  clearcoat: 0.7, clearcoatRoughness: 0.15,          // brushed-steel lacquer sheen
+});
+/* glass / orbitals / lenses */
+new THREE.MeshPhysicalMaterial({
+  color: 0xffffff, transmission: 0.88, thickness: 1.2,
+  ior: 1.45, roughness: 0.06, clearcoat: 0.9, transparent: true,
+});
+```
+
+Post-processing (optics, EM, plasma, quantum only — never as decoration):
+
+```js
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.6, 0.82);
+composer.addPass(bloom);
+/* frame loop: composer.render() instead of renderer.render(); update bloom.strength
+   from live state (field energy), not constants */
+```
+
+Preset camera glide — What-If pills move the *camera* too, damped:
+
+```js
+function flyTo(pos, target){
+  cameraFly = { from: camera.position.clone(), to: pos,
+                tFrom: controls.target.clone(), tTo: target, k: 0 };
+}
+/* in frame loop, after controls.update():
+   if (cameraFly){ cameraFly.k = Math.min(1, cameraFly.k + dt * 2.2);
+     const e = 1 - Math.pow(1 - cameraFly.k, 3);            // easeOutCubic
+     camera.position.lerpVectors(cameraFly.from, cameraFly.to, e);
+     controls.target.lerpVectors(cameraFly.tFrom, cameraFly.tTo, e);
+     if (cameraFly.k === 1) cameraFly = null; } */
+```
+
+Export Lab Card: `preserveDrawingBuffer: true` (set above) makes this synchronous and safe:
+
+```js
+function exportLabCard(){
+  renderer.render(scene, camera);                        // fresh frame, guaranteed
+  const card = document.createElement("canvas");
+  card.width = renderer.domElement.width; card.height = renderer.domElement.height + 130;
+  const c = card.getContext("2d");
+  c.fillStyle = "#F8F7F4"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(renderer.domElement, 0, 130);
+  c.fillStyle = "#1E293B"; c.font = "700 30px 'Space Grotesk', sans-serif";
+  c.fillText("Damped Pendulum — Atelier Lab", 36, 58);
+  c.fillStyle = "#0D9488"; c.font = "17px ui-monospace, monospace";
+  c.fillText("m·L²·θ̈ = −mgL·sinθ − 2ζω₀θ′   ·   E = " + energy().E.toFixed(3)
+             + " J/kg   ·   ζ = " + state.zeta.toFixed(2), 36, 96);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+}
+```
+
 ## Complete skeleton
 
 ```html

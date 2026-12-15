@@ -45,6 +45,27 @@
   .legend{position:fixed;left:16px;bottom:14px;font-size:11.5px;color:var(--ink-soft)}
   .legend b{font-weight:600}
   .num{font-variant-numeric:tabular-nums}
+  /* ---- Tactile Instrument Kit ---- */
+  input[type="range"]{-webkit-appearance:none;appearance:none;height:24px;
+    background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--cobalt) var(--pct,50%),rgba(15,23,42,0.14) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.22)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+    margin-top:-5px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#fff 0 18%,#F8F7F4 60%);
+    border:1.5px solid var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,0.35),inset 0 1px 1px rgba(255,255,255,0.5);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(15,23,42,0.14)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--cobalt)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;
+    background:#F8F7F4;border:1.5px solid var(--ink)}
+  #exportBtn{position:fixed;left:16px;bottom:44px;border:1px solid var(--ink);
+    background:#F8F7F4;padding:6px 13px;cursor:pointer;font-size:12px;font-weight:600;
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  #exportBtn:hover{transform:translateY(-1px)}
 </style>
 </head>
 <body>
@@ -68,6 +89,7 @@
 </div>
 
 <div class="badge" id="regime"></div>
+<button id="exportBtn">⤓ Export card</button>
 <div id="challenge">Challenge: can you find the damping where the block returns home without ever crossing zero?</div>
 <div class="legend"><b style="color:var(--vermilion)">●</b> drag handle &nbsp;·&nbsp;
   <b style="color:var(--cobalt)">—</b> velocity &nbsp;·&nbsp; <b style="color:var(--teal)">—</b> equilibrium</div>
@@ -85,6 +107,34 @@ const state = {
   challengeDone: false,
 };
 const HIST_MAX = 420;
+
+/* ---- Pass-0 assets: cached procedural grain ---- */
+const grain = document.createElement("canvas"); grain.width = grain.height = 90;
+{ const g = grain.getContext("2d");
+  for (let i = 0; i < 380; i++){
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? "15,23,42" : "255,255,255"},${(Math.random()*0.5+0.1).toFixed(2)})`;
+    g.fillRect(Math.random()*90, Math.random()*90, 1, 1);
+  }
+}
+let grainPattern = null;
+
+/* ---- Export Lab Card ---- */
+function exportLabCard(){
+  const card = document.createElement("canvas");
+  card.width = cv.width; card.height = cv.height + 120;
+  const c = card.getContext("2d");
+  c.fillStyle = "#F8F7F4"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(cv, 0, 120);
+  c.fillStyle = "#1E293B"; c.font = "700 30px 'Space Grotesk', sans-serif";
+  c.fillText("Mass–Spring–Damper — Atelier Lab", 36, 56);
+  c.fillStyle = "#0D9488"; c.font = "17px ui-monospace, monospace";
+  const en = energy();
+  c.fillText(`m·ẍ + c·ẋ + k·x = 0  ·  E = ${en.E.toFixed(3)} J  ·  ζ = ${zeta().toFixed(2)}  ·  t = ${state.t.toFixed(2)} s`, 36, 94);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+}
+document.getElementById("exportBtn").addEventListener("click", exportLabCard);
 
 /* ---------- 2. DERIVED QUANTITIES ---------- */
 function zeta(){ return state.c / (2 * Math.sqrt(state.m * state.k)); } // damping ratio
@@ -186,6 +236,14 @@ function draw(){
   for (let gx = 0; gx < W; gx += 48){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, Hh); ctx.stroke(); }
   for (let gy = 0; gy < Hh; gy += 48){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
 
+  /* atmospheric depth: vignette + grain */
+  const botG = ctx.createRadialGradient(W/2, Hh*1.15, 0, W/2, Hh*1.15, Hh*0.9);
+  botG.addColorStop(0, "rgba(0,0,0,0.08)"); botG.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = botG; ctx.fillRect(0, 0, W, Hh);
+  if (!grainPattern) grainPattern = ctx.createPattern(grain, "repeat");
+  ctx.save(); ctx.globalAlpha = 0.06; ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, W, Hh); ctx.restore();
+
   const fy = floorY(), mx = toPx(state.x), massCX = mx + 34, massCY = fy - 46;
 
   /* equilibrium line (teal = conservation/reference) */
@@ -216,9 +274,29 @@ function draw(){
   ctx.fillStyle = "#1E293B"; ctx.fillRect(sx0 - 4, fy - 22, 44, 28);
   ctx.fillStyle = "#F8F7F4"; ctx.fillRect(sx0 + 10, fy - 14, 16, 10);
 
-  /* mass block — vermilion rim while grabbed */
+  /* mass block — shaded: contact shadow, key-light gradient, specular rim */
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
   ctx.fillStyle = state.drag ? "#E11D48" : "#1E293B";
   roundRect(ctx, mx, fy - 92, 68, 92, 10); ctx.fill();
+  ctx.restore();
+  const bg = ctx.createLinearGradient(mx, fy - 92, mx + 26, fy);
+  bg.addColorStop(0, state.drag ? "#EE5A67" : "#46556B");
+  bg.addColorStop(0.55, state.drag ? "#E11D48" : "#1E293B");
+  bg.addColorStop(1, state.drag ? "#A50F30" : "#131C28");
+  roundRect(ctx, mx, fy - 92, 68, 92, 10); ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1;
+  roundRect(ctx, mx + 0.8, fy - 91.2, 66.4, 90.4, 9); ctx.stroke();
+  /* PASS 3 — additive energy glow behind the block (intensity ∝ K+U) */
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const en0 = energy();
+  const gi = Math.min(0.18, en0.E / 2.5 * 0.18);
+  const eg = ctx.createRadialGradient(massCX, fy - 46, 0, massCX, fy - 46, 110);
+  eg.addColorStop(0, `rgba(37,99,235,${gi.toFixed(3)})`);
+  eg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(massCX, fy - 46, 110, 0, 7); ctx.fill();
+  ctx.restore();
   ctx.fillStyle = "#F8F7F4"; ctx.font = "600 13px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "center"; ctx.fillText(state.m.toFixed(1) + " kg", massCX, fy - 40);
 

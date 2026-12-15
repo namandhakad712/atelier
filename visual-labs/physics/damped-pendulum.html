@@ -52,6 +52,27 @@
     font-size:12px;font-weight:600;color:var(--ink);box-shadow:0 2px 8px rgba(15,23,42,0.08);
     font-variant-numeric:tabular-nums;white-space:nowrap}
   .lbl small{font-weight:400;color:var(--ink-soft)}
+  /* ---- Tactile Instrument Kit ---- */
+  input[type="range"]{-webkit-appearance:none;appearance:none;height:24px;
+    background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--cobalt) var(--pct,50%),rgba(15,23,42,0.14) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.22)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
+    margin-top:-5px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#fff 0 18%,#F8F7F4 60%);
+    border:1.5px solid var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,0.35),inset 0 1px 1px rgba(255,255,255,0.5);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(15,23,42,0.14)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--cobalt)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;
+    background:#F8F7F4;border:1.5px solid var(--ink)}
+  #exportBtn{position:fixed;right:16px;bottom:14px;border:1px solid var(--ink);
+    background:#F8F7F4;padding:8px 14px;cursor:pointer;font-size:12px;font-weight:600;
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1);z-index:5}
+  #exportBtn:hover{transform:translateY(-1px)}
 </style>
 </head>
 <body>
@@ -75,6 +96,7 @@
 <div class="badge" id="regime"></div>
 <div id="challenge">Challenge: find the damping where the bob returns to vertical without ever swinging past it</div>
 <div id="telemetry"></div>
+<button id="exportBtn">⤓ Export card</button>
 
 <script type="importmap">
 {
@@ -87,6 +109,7 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 /* ---------- 1. STATE → SOLVER → TELEMETRY ---------- */
 const G = 9.81;
@@ -113,16 +136,21 @@ function stepPhysics(s, dt){                                        // θ″ = �
 
 /* ---------- 2. RENDERER / SCENE / STUDIO LIGHTING ---------- */
 const stage = document.getElementById("stage");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));       // iGPU budget
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xF8F7F4);
 scene.fog = new THREE.Fog(0xF8F7F4, 18, 42);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
 camera.position.set(5.2, 3.4, 6.8);
@@ -181,10 +209,43 @@ const rod = new THREE.Mesh(
 rod.position.y = -0.5; pend.add(rod);
 const bob = new THREE.Mesh(
   new THREE.SphereGeometry(0.30, 48, 32),
-  new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.28, metalness: 0.15 })
+  new THREE.MeshPhysicalMaterial({ color: 0x2563EB, roughness: 0.2, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.12 })
 );
 bob.castShadow = true; bob.position.y = -1; pend.add(bob);
 rod.castShadow = true;
+
+/* ---- Export Lab Card ---- */
+/* additive energy glow pass: a translucent halo disc under the bob, intensity ∝ K+U */
+const glowMat = new THREE.MeshBasicMaterial({
+  color: 0x2563EB, transparent: true, opacity: 0.12,
+  blending: THREE.AdditiveBlending, depthWrite: false,
+});
+const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48).rotateX(-Math.PI / 2), glowMat);
+scene.add(glowDisc);
+function updateGlow(){
+  const en = energy();
+  const inten = Math.min(0.22, en.E / 9.65 * 0.22);   // E ranges ~0..9.65 J/kg
+  glowMat.opacity = inten;
+  const b = bob.getWorldPosition(_bobWorld);
+  glowDisc.position.set(b.x, 0.02, b.z);
+  glowDisc.scale.setScalar(0.5 + inten * 2.2);
+}
+function exportLabCard(){
+  renderer.render(scene, camera);
+  const card = document.createElement("canvas");
+  card.width = renderer.domElement.width; card.height = renderer.domElement.height + 130;
+  const c = card.getContext("2d");
+  c.fillStyle = "#F8F7F4"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(renderer.domElement, 0, 130);
+  c.fillStyle = "#1E293B"; c.font = "700 30px 'Space Grotesk', sans-serif";
+  c.fillText("Damped Pendulum — Atelier Lab", 36, 58);
+  c.fillStyle = "#0D9488"; c.font = "17px ui-monospace, monospace";
+  c.fillText(`m·L²·θ̈ = −mgL·sinθ − 2ζω₀θ′  ·  E = ${energy().E.toFixed(3)} J/kg  ·  ζ = ${state.zeta.toFixed(2)}  ·  t = ${state.t.toFixed(2)} s`, 36, 96);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+}
+document.getElementById("exportBtn").addEventListener("click", exportLabCard);
 
 function syncPendulum(){
   pend.scale.setScalar(state.L);
@@ -341,6 +402,7 @@ function frame(now){
   }
   syncPendulum();
   syncGhosts(dt);
+  updateGlow();
   controls.update();
   updateRegime();
   updateTelemetry();
