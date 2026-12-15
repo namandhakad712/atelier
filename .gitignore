@@ -1,0 +1,8 @@
+# Chrome headless artifacts
+*.audit.png
+audit-*/
+# OS
+Thumbs.db
+.DS_Store
+# Node
+node_modules/

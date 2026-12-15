@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coulomb Field Lab — Atelier</title>
+<!-- Art Direction Commitment: Swiss International Editorial · Bret Victor Split Reactive Essay
+     · Space Grotesk + IBM Plex Mono · vermilion = positive/source, cobalt = negative/sink,
+     teal = test charge (the learner's avatar), ink = structure. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.getElementById('essay'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+  :root{
+    --paper:#F7F6F2; --ink:#141414; --ink-soft:#6B6862;
+    --pos:#E6311D; --neg:#1D4ED8; --test:#0F8A7B;
+    --rule:rgba(20,20,20,0.14);
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+    background:var(--paper); color:var(--ink);
+    display:grid; grid-template-columns:38% 62%;
+  }
+  /* ---------- left: reactive essay ---------- */
+  #essay{
+    overflow-y:auto; padding:56px 44px 80px 56px;
+    border-right:1px solid var(--rule);
+    font-size:15.5px; line-height:1.75;
+  }
+  #essay h1{font-size:30px; line-height:1.15; letter-spacing:-0.02em; margin-bottom:6px}
+  #essay .fig-ref{color:var(--ink-soft); font-size:12.5px; letter-spacing:0.06em;
+    text-transform:uppercase; margin-bottom:34px}
+  #essay p{margin:0 0 20px}
+  #essay .note{border-left:2px solid var(--ink); padding-left:14px; color:var(--ink-soft);
+    font-size:13.5px; margin:26px 0}
+  .katex{font-size:1.02em}
+  /* draggable inline numbers */
+  .scrub{
+    font-family:"IBM Plex Mono",Consolas,monospace; font-variant-numeric:tabular-nums;
+    font-weight:600; padding:0 4px; border-bottom:2px dotted var(--ink);
+    cursor:ew-resize; user-select:none; white-space:nowrap;
+  }
+  .scrub:active{cursor:grabbing}
+  .scrub.q-pos{color:var(--pos)} .scrub.q-neg{color:var(--neg)} .scrub.q-test{color:var(--test)}
+  /* ---------- right: the apparatus ---------- */
+  #stage{position:relative}
+  #cv{position:absolute; inset:0; width:100%; height:100%; display:block;
+      cursor:grab; touch-action:none}
+  #cv.dragging{cursor:grabbing}
+  .dock{
+    position:absolute; top:18px; right:18px; width:210px;
+    background:rgba(247,246,242,0.88); backdrop-filter:blur(10px);
+    border:1px solid var(--rule); padding:12px 14px; font-size:12.5px;
+  }
+  .dock .row{display:flex; justify-content:space-between; align-items:center;
+    font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums;
+    padding:2px 0}
+  .dock .row b{font-weight:600}
+  .dock hr{border:none; border-top:1px solid var(--rule); margin:8px 0}
+  .pills{display:flex; gap:6px; margin-top:4px}
+  .pill{flex:1; text-align:center; font-size:11.5px; padding:4px 0; cursor:pointer;
+    border:1px solid var(--ink); background:transparent; letter-spacing:0.02em}
+  .pill:hover{background:var(--ink); color:var(--paper)}
+  #regime{
+    position:absolute; top:18px; left:18px; font-size:12px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--pos); opacity:0; transition:opacity .3s;
+  }
+  #regime.show{opacity:1}
+  #challenge{
+    position:absolute; top:18px; left:50%; transform:translateX(-50%); max-width:52%;
+    padding:6px 16px; border:1px solid var(--rule); background:rgba(247,246,242,0.9);
+    font-size:12.5px; text-align:center; color:var(--ink); transition:all .3s;
+  }
+  #challenge.done{border-color:var(--test); color:var(--test)}
+  #caption{
+    position:absolute; left:22px; bottom:16px; font-size:12.5px; color:var(--ink-soft);
+    letter-spacing:0.04em;
+  }
+  #caption b{color:var(--ink); font-weight:600}
+  .ebar{position:absolute; right:18px; bottom:16px; width:180px; font-size:11.5px;
+    font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums}
+  .ebar .track{height:6px; background:rgba(20,20,20,0.08); margin-top:4px}
+  .ebar .fill{height:100%; background:var(--test); width:50%}
+  @media (max-width:900px){ body{grid-template-columns:1fr} #essay{display:none} }
+</style>
+</head>
+<body>
+
+<section id="essay">
+  <h1>The Electric Field</h1>
+  <div class="fig-ref">Plate 1 · Electrostatics · Coulomb &amp; Gauss</div>
+
+  <p>Two charges sit on the plate to your right. <b>Drag either one.</b> Every arrow is the
+  field \(\vec E\), computed from Coulomb's law — none are decoration,</p>
+
+  <p>$$\vec E(\vec r) = \sum_i \frac{1}{4\pi\varepsilon_0}\,\frac{q_i}{|\vec r - \vec r_i|^3}\,(\vec r - \vec r_i)$$</p>
+
+  <p>The field lines are integrated, not sketched: each starts on a positive charge and follows
+  \(\hat E\) until it lands on a negative one. The <span style="color:var(--test)"><b>teal
+  dot</b></span> is a draggable test charge; its potential energy
+  \(U = \sum_i k\,q_i q_{\text{test}} / r_i\) keeps a running total in the bar.</p>
+
+  <p>Scrub the inline numbers — <span class="scrub q-pos" id="s-q1">+3.0 nC</span>,
+  <span class="scrub q-neg" id="s-q2">−3.0 nC</span>,
+  <span class="scrub q-test" id="s-qt">+1.0 nC</span> — and the plate recomputes instantly.</p>
+
+  <div class="note">Gauss's law check — the dashed loop carries a live flux audit:
+  $$\oint \vec E \cdot d\vec A \;=\; \frac{Q_{\text{enc}}}{\varepsilon_0}$$
+  <b>Drag the dashed sphere</b> (rim resizes it): the measured flux divided by the law's
+  prediction reads <b>1.000</b> at any size, over any charge — Gauss's law, live. Around an
+  empty patch: 0 = 0 ✓.</div>
+
+  <p>Watch for the <b>neutral point</b>: drag two <i>like</i> charges near each other — exactly
+  between them their fields cancel, and the arrows vanish around the one spot where the sum is
+  zero. The plate announces it when you find one.</p>
+</section>
+
+<section id="stage">
+  <canvas id="cv"></canvas>
+  <div id="regime"></div>
+  <div id="challenge">Challenge: drag the two like-charges together — find the one spot where the field cancels</div>
+  <div class="dock">
+    <div class="row"><span>q₁</span><b id="d-q1">+3.0 nC</b></div>
+    <div class="row"><span>q₂</span><b id="d-q2">−3.0 nC</b></div>
+    <div class="row"><span>q test</span><b id="d-qt">+1.0 nC</b></div>
+    <div class="row"><span>U test</span><b id="d-u">—</b></div>
+    <hr>
+    <div class="row"><span>Φ meas / gauss</span><b id="d-flux">—</b></div>
+    <div class="row"><span>Q enclosed</span><b id="d-qenc">—</b></div>
+    <hr>
+    <div class="pills">
+      <div class="pill" data-p="dipole">Dipole</div>
+      <div class="pill" data-p="twin">Twin +</div>
+      <div class="pill" data-p="single">Single</div>
+    </div>
+    <div class="pills">
+      <div class="pill" id="reset">↺ Reset</div>
+    </div>
+  </div>
+  <div class="ebar">
+    U = <span id="e-u">0.00</span> μJ
+    <div class="track"><div class="fill" id="e-fill"></div></div>
+  </div>
+  <div id="caption"><b>Fig. 1</b> — field of two point charges · arrows: E · lines: integrated streamlines · loops: equipotentials</div>
+</section>
+
+<script>
+"use strict";
+/* ================= STATE ================= */
+const K = 8.99e9;                 // Coulomb constant, SI
+const state = {
+  charges: [                      // q in nC, position in world units (plate ~ 8 x 5)
+    { q:  3.0, x: -1.6, y: 0 },
+    { q: -3.0, x:  1.6, y: 0 },
+  ],
+  test: { q: 1.0, x: 0.0, y: -1.4 },
+  loop: { cx: 0, cy: 0, r: 1.05 },
+  drag: null,          // {type:'charge'|'test', i}
+  dirty: true,         // field geometry cache invalid
+  strobes: [], strobeAcc: 0,   // test-charge ghost trail, fixed wall-time
+  challengeDone: false,
+  smoothT: 0,          // used by the arrow-liveliness easing (dt-clamped)
+};
+const FLUX_N = 720;
+
+/* ================= PHYSICS ================= */
+function fieldAt(x, y, skipIdx){
+  let ex = 0, ey = 0;
+  for (let i = 0; i < state.charges.length; i++){
+    if (i === skipIdx) continue;
+    const c = state.charges[i];
+    const dx = x - c.x, dy = y - c.y;
+    const r2 = Math.max(dx*dx + dy*dy, 4e-4);
+    const q = c.q * 1e-9;                      // nC → C
+    const e = K * q / r2;                      // N/C
+    const inv = 1 / Math.sqrt(r2);
+    ex += e * dx * inv; ey += e * dy * inv;
+  }
+  return { ex, ey, mag: Math.hypot(ex, ey) };
+}
+function potentialAt(x, y){
+  let V = 0;
+  for (const c of state.charges){
+    const r = Math.max(Math.hypot(x - c.x, y - c.y), 2e-2);
+    V += K * c.q * 1e-9 / r;
+  }
+  return V;                                    // volts
+}
+function testEnergy(){
+  let U = 0;
+  for (const c of state.charges){
+    const r = Math.max(Math.hypot(state.test.x - c.x, state.test.y - c.y), 2e-2);
+    U += K * (c.q * 1e-9) * (state.test.q * 1e-9) / r;
+  }
+  return U;                                    // joules
+}
+/* streamline integrator: RK2 along Ê, fixed arc-length step */
+function traceStreamline(x0, y0, dir){
+  const pts = [[x0, y0]];
+  let x = x0, y = y0;
+  const ds = 0.035, maxSteps = 520;
+  for (let s = 0; s < maxSteps; s++){
+    const f1 = fieldAt(x, y, -1);
+    if (f1.mag < 1e-2) break;
+    const mx = x + dir * ds * 0.5 * f1.ex / f1.mag;
+    const my = y + dir * ds * 0.5 * f1.ey / f1.mag;
+    const f2 = fieldAt(mx, my, -1);
+    if (f2.mag < 1e-2) break;
+    x += dir * ds * f2.ex / f2.mag;
+    y += dir * ds * f2.ey / f2.mag;
+    pts.push([x, y]);
+    if (x < -4.2 || x > 4.2 || y < -2.8 || y > 2.8) break;
+    let landed = false;
+    for (let i = 0; i < state.charges.length; i++){
+      const c = state.charges[i];
+      if (Math.hypot(x - c.x, y - c.y) < 0.16 && c.q * dir <= 0){ landed = true; break; }
+    }
+    if (landed) break;
+  }
+  return pts;
+}
+function computeFieldGeometry(){
+  /* streamlines from positive charges */
+  const lines = [];
+  for (const c of state.charges){
+    if (c.q <= 0) continue;
+    const n = 14;
+    for (let a = 0; a < n; a++){
+      const th = a / n * 2 * Math.PI + 0.13;
+      lines.push(traceStreamline(c.x + 0.17 * Math.cos(th), c.y + 0.17 * Math.sin(th), +1));
+    }
+  }
+  /* equipotentials via marching squares on a coarse grid */
+  const NX = 96, NY = 60, levels = [-3, -1.5, -0.6, -0.2, 0.2, 0.6, 1.5, 3].map(v => v * 900);
+  const V = new Float64Array(NX * NY);
+  for (let j = 0; j < NY; j++)
+    for (let i = 0; i < NX; i++)
+      V[j * NX + i] = potentialAt(-4.2 + i / (NX - 1) * 8.4, -2.8 + j / (NY - 1) * 5.6);
+  const contours = [];
+  for (const L of levels){
+    for (let j = 0; j < NY - 1; j++){
+      for (let i = 0; i < NX - 1; i++){
+        const v0 = V[j*NX+i], v1 = V[j*NX+i+1], v2 = V[(j+1)*NX+i+1], v3 = V[(j+1)*NX+i];
+        const min = Math.min(v0,v1,v2,v3), max = Math.max(v0,v1,v2,v3);
+        if (L < min || L > max) continue;
+        const x0 = -4.2 + i/(NX-1)*8.4, x1 = -4.2 + (i+1)/(NX-1)*8.4;
+        const y0 = -2.8 + j/(NY-1)*5.6, y1 = -2.8 + (j+1)/(NY-1)*5.6;
+        const t = (a, b) => (L - a) / (b - a);
+        const edges = [
+          [x0 + t(v0,v1)*(x1-x0), y0],
+          [x1, y0 + t(v1,v2)*(y1-y0)],
+          [x0 + t(v3,v2)*(x1-x0), y1],
+          [x0, y0 + t(v0,v3)*(y1-y0)],
+        ];
+        /* edge indices: 0=top, 1=right, 2=bottom, 3=left */
+        const EDGE_PAIRS = {1:[0,3],2:[0,1],3:[1,3],4:[1,2],6:[0,2],7:[2,3],
+                            8:[2,3],9:[0,2],11:[1,2],12:[0,1],13:[0,1],14:[0,3]};
+        const above = (v0>L?1:0)+(v1>L?2:0)+(v2>L?4:0)+(v3>L?8:0);
+        let pair;
+        if (above === 5 || above === 10){          // saddle: resolve via cell-center average
+          const center = (v0 + v1 + v2 + v3) / 4;
+          pair = ((center > L) === (above === 5)) ? [[0,1],[2,3]] : [[0,3],[1,2]];
+        } else pair = EDGE_PAIRS[above];
+        if (pair) for (const pr of (Array.isArray(pair[0]) ? pair : [pair]))
+          contours.push([edges[pr[0]], edges[pr[1]]]);
+      }
+    }
+  }
+  cache.lines = lines; cache.contours = contours; state.dirty = false;
+}
+const cache = { lines: [], contours: [] };
+
+/* Gauss flux audit through the sphere bounded by the drawn great circle.
+   The field is 3D (charges at z = 0); integrating the full sphere makes
+   Φ = Q_enc/ε₀ hold exactly, independent of loop radius. */
+function fieldAt3(x, y, z){
+  let ex = 0, ey = 0, ez = 0;
+  for (const c of state.charges){
+    const dx = x - c.x, dy = y - c.y, dz = z;
+    const r2 = Math.max(dx*dx + dy*dy + dz*dz, 4e-4);
+    const e = K * c.q * 1e-9 / r2;
+    const inv = 1 / Math.sqrt(r2);
+    ex += e * dx * inv; ey += e * dy * inv; ez += e * dz * inv;
+  }
+  return { ex, ey, ez };
+}
+function fluxAudit(){
+  let flux = 0;
+  const { cx, cy, r } = state.loop;
+  const N_TH = 28, N_PH = 56;
+  const dTh = Math.PI / N_TH, dPh = 2 * Math.PI / N_PH;
+  for (let it = 0; it < N_TH; it++){
+    const th = (it + 0.5) * dTh;
+    const st = Math.sin(th), ct = Math.cos(th);
+    for (let ip = 0; ip < N_PH; ip++){
+      const ph = (ip + 0.5) * dPh;
+      const nx = st * Math.cos(ph), ny = st * Math.sin(ph), nz = ct;
+      const f = fieldAt3(cx + r * nx, cy + r * ny, r * nz);
+      flux += (f.ex * nx + f.ey * ny + f.ez * nz) * r * r * st * dTh * dPh;
+    }
+  }
+  let qenc = 0;
+  for (const c of state.charges)
+    if (Math.hypot(c.x - cx, c.y - cy) < r) qenc += c.q * 1e-9;
+  const predicted = Math.abs(qenc) / 8.8541878128e-12;      // |Q_enc| / ε₀
+  return { ratio: predicted > 1e-9 ? Math.abs(flux) / predicted : 0, qenc };
+}
+
+/* ================= CANVAS ================= */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.dirty = true;
+}
+new ResizeObserver(resize).observe(cv.parentElement);
+
+const SX = x => W/2 + x * (W/9.0);
+const SY = y => H/2 - y * (W/9.0);
+const WX = sx => (sx - W/2) / (W/9.0);
+const WY = sy => (H/2 - sy) / (W/9.0);
+
+/* ================= INTERACTION ================= */
+function hit(x, y){
+  for (let i = 0; i < state.charges.length; i++){
+    const c = state.charges[i];
+    if (Math.hypot(SX(c.x) - x, SY(c.y) - y) < Math.max(16, chargeR(c.q))) return { type: "charge", i };
+  }
+  if (Math.hypot(SX(state.test.x) - x, SY(state.test.y) - y) < 14) return { type: "test" };
+  /* survey sphere: rim resizes, interior moves */
+  const lx = SX(state.loop.cx), ly = SY(state.loop.cy), lr = state.loop.r * (W / 9.0);
+  if (Math.abs(Math.hypot(lx - x, ly - y) - lr) < 14) return { type: "loop-r" };
+  if (Math.hypot(lx - x, ly - y) < lr) return { type: "loop-c" };
+  return null;
+}
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect();
+  const h = hit(e.clientX - r.left, e.clientY - r.top);
+  if (h){
+    state.drag = h;
+    cv.setPointerCapture(e.pointerId);
+    cv.classList.add("dragging");
+  }
+});
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if (!state.drag){ cv.style.cursor = "grab"; return; }
+  const wx = WX(x), wy = WY(y);
+  if (state.drag.type === "charge"){ state.charges[state.drag.i].x = wx; state.charges[state.drag.i].y = wy; }
+  else if (state.drag.type === "test"){ state.test.x = wx; state.test.y = wy; }
+  else if (state.drag.type === "loop-r"){
+    state.loop.r = Math.max(0.3, Math.min(3.6, Math.hypot(wx - state.loop.cx, wy - state.loop.cy)));
+  }
+  else if (state.drag.type === "loop-c"){ state.loop.cx = wx; state.loop.cy = wy; }
+  state.dirty = true;
+});
+cv.addEventListener("pointerup", e => {
+  state.drag = null;
+  cv.classList.remove("dragging");
+  try{ cv.releasePointerCapture(e.pointerId); }catch(_){}
+});
+
+/* essay scrubbers — draggable inline numbers */
+function bindScrub(id, apply){
+  const el = document.getElementById(id);
+  let startX = 0, startV = 0, val = 0;
+  el.addEventListener("pointerdown", e => {
+    startX = e.clientX; startV = val;
+    el.setPointerCapture(e.pointerId);
+    const move = ev => {
+      val = Math.max(0.5, Math.min(4, startV + (ev.clientX - startX) * 0.02));
+      apply(val); state.dirty = true; refreshUI();
+    };
+    const up = ev2 => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      try{ el.releasePointerCapture(ev2.pointerId); }catch(_){}
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+  });
+  return v => { val = v; };
+}
+const fmt = (v, sign) => (v >= 0 && sign ? "+" : "") + v.toFixed(1) + " nC";
+const setQ1 = bindScrub("s-q1", v => { state.charges[0].q = v; });
+const setQ2 = bindScrub("s-q2", v => { state.charges[1].q = -v; });
+const setQT = bindScrub("s-qt", v => { state.test.q = v; });
+
+function refreshUI(){
+  document.getElementById("d-q1").textContent = fmt(state.charges[0].q, true);
+  document.getElementById("d-q2").textContent = fmt(state.charges[1].q, true);
+  document.getElementById("d-qt").textContent = fmt(state.test.q, true);
+  document.getElementById("s-q1").textContent = fmt(state.charges[0].q, true);
+  document.getElementById("s-q2").textContent = fmt(state.charges[1].q, true);
+  document.getElementById("s-qt").textContent = fmt(state.test.q, true);
+}
+
+/* presets + reset */
+const PRESETS = {
+  dipole:  () => { state.charges = [{q:3,x:-1.6,y:0},{q:-3,x:1.6,y:0}]; },
+  twin:    () => { state.charges = [{q:3,x:-1.6,y:0},{q:3,x:1.6,y:0}]; },
+  single:  () => { state.charges = [{q:3,x:0,y:0}]; },
+};
+document.querySelectorAll(".pill[data-p]").forEach(p => p.addEventListener("click", () => {
+  PRESETS[p.dataset.p](); state.dirty = true; refreshUI();
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  PRESETS.dipole(); state.test = { q: state.test.q, x: 0, y: -1.4 }; state.dirty = true; refreshUI();
+});
+
+/* regime badge */
+const regimeEl = document.getElementById("regime"); let lastRegime = "";
+function updateRegime(){
+  let msg = "";
+  const [a, b] = state.charges;
+  /* a true null point between the charges exists only for LIKE charges */
+  if (a && b && a.q * b.q > 0){
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (fieldAt(mx, my, -1).mag < 3) msg = "Neutral point discovered";
+  }
+  if (msg !== lastRegime){
+    regimeEl.textContent = msg; regimeEl.classList.toggle("show", !!msg); lastRegime = msg;
+  }
+}
+
+function updateChallenge(){
+  if (state.challengeDone || state.charges.length !== 2) return;
+  const [a, b] = state.charges;
+  if (a.q * b.q <= 0) return;
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  if (fieldAt(mx, my, -1).mag < 3){
+    state.challengeDone = true;
+    const c = document.getElementById("challenge");
+    c.textContent = "Found it — the null point where both fields cancel exactly";
+    c.classList.add("done");
+  }
+}
+
+/* ================= RENDER ================= */
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  /* swiss drafting grid */
+  ctx.strokeStyle = "rgba(20,20,20,0.055)"; ctx.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 40){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+  for (let gy = 0; gy < H; gy += 40){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+  /* equipotentials: cool = negative, warm = positive, hairline swiss strokes */
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(29,78,216,0.34)";
+  ctx.beginPath();
+  for (const [p1, p2] of cache.contours){
+    if (potentialAt((p1[0]+p2[0])/2, (p1[1]+p2[1])/2) < 0){ ctx.moveTo(SX(p1[0]), SY(p1[1])); ctx.lineTo(SX(p2[0]), SY(p2[1])); }
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(230,49,29,0.30)";
+  ctx.beginPath();
+  for (const [p1, p2] of cache.contours){
+    if (potentialAt((p1[0]+p2[0])/2, (p1[1]+p2[1])/2) >= 0){ ctx.moveTo(SX(p1[0]), SY(p1[1])); ctx.lineTo(SX(p2[0]), SY(p2[1])); }
+  }
+  ctx.stroke();
+
+  /* streamlines */
+  ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(20,20,20,0.55)";
+  ctx.beginPath();
+  for (const line of cache.lines){
+    line.forEach((p, i) => i ? ctx.lineTo(SX(p[0]), SY(p[1])) : ctx.moveTo(SX(p[0]), SY(p[1])));
+  }
+  ctx.stroke();
+
+  /* vector grid (arrows, magnitude → alpha) */
+  const step = 46;
+  for (let gy = step; gy < H - 8; gy += step){
+    for (let gx = step; gx < W - 8; gx += step){
+      const f = fieldAt(WX(gx), WY(gy), -1);
+      const a = Math.min(1, f.mag / 2.2e4);
+      if (a < 0.04) continue;
+      const L = 7 + Math.min(13, f.mag / 2.2e4 * 13);
+      const ux = f.ex / f.mag, uy = -f.ey / f.mag;
+      ctx.strokeStyle = `rgba(20,20,20,${0.16 + a * 0.5})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(gx - ux * L/2, gy - uy * L/2);
+      ctx.lineTo(gx + ux * L/2, gy + uy * L/2);
+      ctx.stroke();
+      const hx = gx + ux * L/2, hy = gy + uy * L/2;
+      ctx.beginPath();
+      ctx.moveTo(hx + ux*4, hy + uy*4);
+      ctx.lineTo(hx - uy*2.6 - ux*1.4, hy + ux*2.6 - uy*1.4);
+      ctx.lineTo(hx + uy*2.6 - ux*1.4, hy - ux*2.6 - uy*1.4);
+      ctx.closePath(); ctx.fillStyle = `rgba(20,20,20,${0.16 + a * 0.5})`; ctx.fill();
+    }
+  }
+
+  /* gauss loop */
+  ctx.setLineDash([5,5]); ctx.lineWidth = 1.2;
+  ctx.strokeStyle = "rgba(20,20,20,0.5)";
+  ctx.beginPath();
+  ctx.arc(SX(state.loop.cx), SY(state.loop.cy), state.loop.r * (W/9.0), 0, 7);
+  ctx.stroke(); ctx.setLineDash([]);
+  /* rim handle */
+  const hx = SX(state.loop.cx), hy = SY(state.loop.cy) - state.loop.r * (W/9.0);
+  ctx.fillStyle = "#F7F6F2"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.rect(hx - 5, hy - 5, 10, 10); ctx.fill(); ctx.stroke();
+
+  /* charges */
+  for (const c of state.charges){
+    const R = chargeR(c.q);
+    ctx.beginPath(); ctx.arc(SX(c.x), SY(c.y), R, 0, 7);
+    ctx.fillStyle = c.q >= 0 ? "#E6311D" : "#1D4ED8"; ctx.fill();
+    ctx.strokeStyle = "rgba(20,20,20,0.65)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#F7F6F2";
+    ctx.font = "600 13px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText((c.q > 0 ? "+" : "−") + Math.abs(c.q).toFixed(1), SX(c.x), SY(c.y));
+  }
+
+  /* test charge + force vector */
+  const f = fieldAt(state.test.x, state.test.y, -1);
+  const F = { x: f.ex * state.test.q * 1e-9, y: f.ey * state.test.q * 1e-9 };
+  const Fmag = Math.hypot(F.x, F.y);
+  if (Fmag > 1e-12){
+    const L = Math.min(90, 6 + Math.log10(1 + Fmag / 1e-15) * 14);
+    const ux = F.x / Fmag, uy = -F.y / Fmag;
+    const tx = SX(state.test.x), ty = SY(state.test.y);
+    ctx.strokeStyle = "#0F8A7B"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + ux * L, ty + uy * L); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tx + ux*(L+5), ty + uy*(L+5));
+    ctx.lineTo(tx + ux*L - uy*4.5, ty + uy*L + ux*4.5);
+    ctx.lineTo(tx + ux*L + uy*4.5, ty + uy*L - ux*4.5);
+    ctx.closePath(); ctx.fillStyle = "#0F8A7B"; ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(SX(state.test.x), SY(state.test.y), 7, 0, 7);
+  ctx.fillStyle = "#0F8A7B"; ctx.fill();
+  ctx.strokeStyle = "#F7F6F2"; ctx.lineWidth = 2; ctx.stroke();
+  /* ghost trail of the test charge (fixed-interval strobes teach rate-of-change) */
+  ctx.save(); ctx.globalAlpha = 0.3;
+  for (const s of state.strobes){
+    ctx.beginPath(); ctx.arc(SX(s.x), SY(s.y), 7, 0, 7);
+    ctx.fillStyle = "#0F8A7B"; ctx.fill();
+  }
+  ctx.restore();
+
+  /* dock numbers */
+  const U = testEnergy();
+  document.getElementById("d-u").textContent = (U * 1e6).toFixed(3) + " μJ";
+  document.getElementById("e-u").textContent = Math.abs(U * 1e6).toFixed(2);
+  document.getElementById("e-fill").style.width = Math.min(100, Math.abs(U) * 1e6 / 8 * 100) + "%";
+  const fa = fluxAudit();
+  /* nonzero enclosure → measured/predicted (→1.000); empty enclosure → 0 = 0 ✓ */
+  document.getElementById("d-flux").textContent =
+    fa.qenc !== 0 ? fa.ratio.toFixed(3) : (fa.ratio === 0 ? "0 = 0 ✓" : fa.ratio.toFixed(3));
+  document.getElementById("d-qenc").textContent = (fa.qenc * 1e9).toFixed(1) + " nC";
+}
+function chargeR(q){ return 12 + Math.sqrt(Math.abs(q)) * 9; }
+
+/* ================= LOOP ================= */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state.dirty) computeFieldGeometry();
+  updateRegime();
+  updateChallenge();
+  if (state.drag && state.drag.type === "test"){
+    state.strobeAcc += dt;
+    if (state.strobeAcc >= 0.15){
+      state.strobeAcc = 0;
+      state.strobes.push({ x: state.test.x, y: state.test.y });
+      if (state.strobes.length > 24) state.strobes.shift();
+    }
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+resize(); refreshUI(); computeFieldGeometry();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

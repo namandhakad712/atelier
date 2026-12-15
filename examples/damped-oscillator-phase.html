@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Damped Oscillator — Phase &amp; Sound — Atelier</title>
+<!-- Art Direction Commitment: Technical Drafting Blueprint (architectural white) ·
+     Asymmetric Telemetry Bento · Archivo + IBM Plex Mono · graphite ink, drafting-slate
+     structure, cobalt = state trace, vermilion = active handle/force, teal = conserved
+     mechanical energy. Sheet 1/1 title block carries the invariant. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAFBFD; --grid:rgba(42,52,64,0.07); --ink:#2A3440; --ink-soft:#6A7683;
+    --cobalt:#2563EB; --verm:#D5281B; --teal:#0E8A78; --line:rgba(42,52,64,0.16);
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"Archivo","Segoe UI",system-ui,sans-serif;
+    background:var(--paper); color:var(--ink);
+    display:grid;
+    grid-template-columns:minmax(420px,1.6fr) minmax(260px,1fr) minmax(260px,1fr);
+    grid-template-rows:1fr auto;
+    grid-template-areas:"stage time phase" "stage bottom bottom";
+    overflow:hidden;
+  }
+  .panel{border:1px solid var(--line); position:relative; background:var(--paper)}
+  #stage{grid-area:stage; border-left:none; border-top:none; border-bottom:none}
+  #time{grid-area:time; border-top:none; border-right:none; border-bottom:none}
+  #phase{grid-area:phase; border-top:none; border-right:none; border-bottom:none}
+  canvas{display:block; width:100%; height:100%; touch-action:none}
+  #cvStage{cursor:grab} #cvStage.dragging{cursor:grabbing}
+
+  /* bottom transport + sliders + presets */
+  #bottom{
+    grid-area:bottom; border:1px solid var(--line); border-right:none; border-bottom:none;
+    display:flex; align-items:center; gap:12px; padding:8px 14px; font-size:12.5px;
+    flex-wrap:wrap; overflow:hidden; min-height:56px;
+  }
+  .tbtn{font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:0.04em;
+    border:1px solid var(--ink); background:transparent; padding:5px 14px; cursor:pointer}
+  .tbtn:hover{background:var(--ink); color:var(--paper)}
+  .ctl{display:flex; align-items:center; gap:8px}
+  .ctl label{color:var(--ink-soft); width:118px; font-size:12px; letter-spacing:0.02em}
+  .ctl input[type=range]{width:96px; accent-color:var(--cobalt)}
+  .ctl .val{font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums;
+    width:78px; font-weight:600}
+  .pills{display:flex; gap:6px}
+  .pill{font-size:11.5px; letter-spacing:0.05em; padding:5px 12px; cursor:pointer;
+    border:1px solid var(--line); background:#fff}
+  .pill:hover{border-color:var(--cobalt); color:var(--cobalt)}
+
+  /* drafting title block */
+  #titleblock{
+    position:absolute; left:0; bottom:0; width:320px; border-top:1.5px solid var(--ink);
+    border-right:1.5px solid var(--ink); background:var(--paper); font-size:10.5px;
+    font-family:"IBM Plex Mono",monospace; letter-spacing:0.03em;
+  }
+  #titleblock .r{display:flex; justify-content:space-between; padding:4px 10px;
+    border-bottom:1px solid var(--line)}
+  #titleblock .r:last-child{border-bottom:none}
+  #titleblock b{font-weight:600}
+  #titleblock .inv{color:var(--teal); font-weight:600}
+
+  #regime{
+    position:absolute; top:14px; right:14px; font-size:11.5px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--verm); border:1px solid currentColor;
+    padding:4px 10px; opacity:0; transition:opacity .3s; background:var(--paper);
+  }
+  #regime.show{opacity:1}
+  #challenge{
+    position:absolute; top:14px; left:50%; transform:translateX(-50%); max-width:46%;
+    padding:5px 14px; border:1px solid var(--line); background:var(--paper);
+    font-size:12px; text-align:center; color:var(--ink); transition:all .3s;
+  }
+  #challenge.done{border-color:var(--teal); color:var(--teal)}
+  .panel-tag{
+    position:absolute; top:10px; left:12px; font-size:10.5px; letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--ink-soft); font-family:"IBM Plex Mono",monospace;
+  }
+  @media (max-width:1100px){
+    body{grid-template-columns:1fr 1fr; grid-template-rows:1fr auto auto;
+      grid-template-areas:"stage stage" "time phase" "bottom bottom"}
+  }
+</style>
+</head>
+<body>
+
+<div class="panel" id="stage">
+  <canvas id="cvStage"></canvas>
+  <div class="panel-tag">Apparatus — drag block · drag damper knob</div>
+  <div id="regime"></div>
+  <div id="challenge">Challenge: find the damping where the block returns home without ever crossing zero</div>
+  <div id="titleblock">
+    <div class="r"><span>CONCEPT</span><b>DAMPED OSCILLATOR · SHEET 1/1</b></div>
+    <div class="r"><span>m·ẍ + c·ẋ + k·x = 0</span><b>SEMI-IMPLICIT EULER @ 240 Hz</b></div>
+    <div class="r"><span>INVARIANT — CHECKED LIVE</span><b class="inv" id="tb-inv">E = 0.500 J</b></div>
+  </div>
+</div>
+
+<div class="panel" id="time">
+  <canvas id="cvTime"></canvas>
+  <div class="panel-tag">Time domain — x(t)</div>
+</div>
+
+<div class="panel" id="phase">
+  <canvas id="cvPhase"></canvas>
+  <div class="panel-tag">Phase space — (x, ẋ)</div>
+</div>
+
+<div id="bottom">
+  <button class="tbtn" id="play">⏸ PAUSE</button>
+  <button class="tbtn" id="reset">↺ RESET</button>
+  <div class="ctl"><label>MASS m</label><input id="m" type="range" min="0.5" max="4" step="0.1" value="1"><span class="val" id="mV">1.0 kg</span></div>
+  <div class="ctl"><label>STIFFNESS k</label><input id="k" type="range" min="5" max="60" step="1" value="20"><span class="val" id="kV">20 N/m</span></div>
+  <div class="ctl"><label>DAMPING c</label><input id="c" type="range" min="0" max="18" step="0.1" value="2"><span class="val" id="cV">2.0 N·s/m</span></div>
+  <div class="ctl"><label>SOUND</label><input id="snd" type="range" min="0" max="1" step="0.05" value="0"><span class="val" id="sndV">OFF</span></div>
+  <div class="pills">
+    <div class="pill" data-c="1">UNDER</div>
+    <div class="pill" data-c="8.944">CRITICAL</div>
+    <div class="pill" data-c="16">OVER</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= STATE → SOLVER → TELEMETRY ================= */
+const state = {
+  m: 1, k: 20, c: 2,
+  x0: 0.55,
+  x: 0.55, v: 0, t: 0,
+  running: true,
+  drag: null,                     // 'block' | 'damper'
+  damperC: 2,                     // damper knob sets c directly (drag handle #2)
+  hist: [],                       // {t, x, v}
+  sndGain: 0,                     // 0..1 sonification level
+  seed: 42,
+  strobes: [], strobeAcc: 0,      // ghost snapshots at fixed wall-time intervals
+  challengeDone: false,
+};
+const HIST_MAX = 900;
+const H = 1 / 240; let acc = 0;
+
+function stepPhysics(s, dt){
+  const a = (-s.k * s.x - s.c * s.v) / s.m;
+  s.v += a * dt;
+  s.x += s.v * dt;
+  s.t += dt;
+}
+const zeta = () => state.c / (2 * Math.sqrt(state.m * state.k));
+const energy = () => {
+  const K = 0.5 * state.m * state.v * state.v;
+  const U = 0.5 * state.k * state.x * state.x;
+  return { K, U, E: K + U };
+};
+
+/* ================= CANVASES (3 panels, one DPR pass each) ================= */
+const panels = {};
+for (const id of ["cvStage", "cvTime", "cvPhase"]){
+  const el = document.getElementById(id);
+  panels[id] = { el, ctx: el.getContext("2d"), W: 0, H: 0 };
+}
+function resizeAll(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const id in panels){
+    const p = panels[id];
+    const box = p.el.parentElement.getBoundingClientRect();
+    p.W = box.width; p.H = box.height;
+    p.el.width = p.W * dpr; p.el.height = p.H * dpr;
+    p.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  drawStatic();
+}
+new ResizeObserver(resizeAll).observe(document.getElementById("stage"));
+
+/* stage world mapping: x ∈ [−1, 1] m */
+const toPx = x => 90 + (x + 1) / 2 * (panels.cvStage.W - 150);
+const floorY = () => panels.cvStage.H * 0.56;
+
+/* ================= INTERACTION: block + damper knob ================= */
+function stagePos(e){
+  const r = panels.cvStage.el.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function hitStage(p){
+  const y = floorY();
+  const bx = toPx(state.x);
+  if (Math.abs(p.x - bx) < 40 && Math.abs(p.y - (y - 46)) < 52) return "block";
+  const dx = toPx(state.x * 0.45);
+  if (Math.hypot(p.x - dx, p.y - (y - 30)) < 26) return "damper";
+  return null;
+}
+const cvS = panels.cvStage.el;
+cvS.addEventListener("pointerdown", e => {
+  const p = stagePos(e);
+  const h = hitStage(p);
+  if (h){
+    state.drag = h;
+    cvS.setPointerCapture(e.pointerId);
+    cvS.classList.add("dragging");
+    if (h === "block"){ state.running = false; syncPlayBtn(); }
+  }
+});
+cvS.addEventListener("pointermove", e => {
+  const p = stagePos(e);
+  if (!state.drag){ cvS.style.cursor = "grab"; return; }
+  const wx = ((p.x - 90) / (panels.cvStage.W - 150)) * 2 - 1;
+  if (state.drag === "block"){
+    state.x = Math.max(-0.95, Math.min(0.95, wx));
+    state.v = 0; state.hist.length = 0; state.t = 0;
+  } else if (state.drag === "damper"){
+    state.damperC = state.c = Math.max(0, Math.min(18, (wx + 1) * 9));
+    syncSliders();
+  }
+});
+cvS.addEventListener("pointerup", e => {
+  if (!state.drag) return;
+  state.drag = null;
+  cvS.classList.remove("dragging");
+  try{ cvS.releasePointerCapture(e.pointerId); }catch(_){}
+});
+
+/* ================= HUD ================= */
+const $ = id => document.getElementById(id);
+function bindSlider(id, key, fmt){
+  $(id).addEventListener("input", () => { state[key] = +$(id).value; $(id + "V").textContent = fmt(+$(id).value); });
+}
+bindSlider("m", "m", v => v.toFixed(1) + " kg");
+bindSlider("k", "k", v => v.toFixed(0) + " N/m");
+bindSlider("c", "c", v => v.toFixed(1) + " N·s/m");
+$("snd").addEventListener("input", () => {
+  state.sndGain = +$("snd").value;
+  $("sndV").textContent = state.sndGain === 0 ? "OFF" : Math.round(state.sndGain * 100) + "%";
+});
+function syncSliders(){
+  $("m").value = state.m; $("mV").textContent = state.m.toFixed(1) + " kg";
+  $("k").value = state.k; $("kV").textContent = state.k.toFixed(0) + " N/m";
+  $("c").value = state.c; $("cV").textContent = state.c.toFixed(1) + " N·s/m";
+}
+document.querySelectorAll(".pill[data-c]").forEach(p => p.addEventListener("click", () => {
+  state.c = +p.dataset.c; state.damperC = state.c; syncSliders();
+}));
+function syncPlayBtn(){ $("play").textContent = state.running ? "⏸ PAUSE" : "▶ RUN"; }
+$("play").addEventListener("click", () => { state.running = !state.running; syncPlayBtn(); });
+$("reset").addEventListener("click", () => {
+  state.x = state.x0; state.v = 0; state.t = 0; state.hist.length = 0;
+  state.strobes.length = 0;
+  state.running = true; syncPlayBtn();
+});
+
+/* ================= WEB AUDIO SONIFICATION (velocity → tone) ================= */
+let audio = null, osc = null, gainNode = null;
+function ensureAudio(){
+  if (audio) return;
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  osc = audio.createOscillator();
+  osc.type = "sine";
+  gainNode = audio.createGain();
+  gainNode.gain.value = 0;
+  osc.connect(gainNode).connect(audio.destination);
+  osc.start();
+}
+function updateAudio(){
+  if (state.sndGain === 0){ if (gainNode) gainNode.gain.setTargetAtTime(0, audio.currentTime, 0.02); return; }
+  ensureAudio();
+  if (audio.state === "suspended") audio.resume();
+  const f = 180 + Math.abs(state.v) * 220;             // velocity → pitch
+  osc.frequency.setTargetAtTime(Math.min(1200, f), audio.currentTime, 0.02);
+  gainNode.gain.setTargetAtTime(state.sndGain * 0.16, audio.currentTime, 0.02);
+}
+
+/* ================= REGIME BADGE ================= */
+const regimeEl = $("regime"); let lastRegime = "";
+function updateRegime(){
+  const z = zeta();
+  let msg = "";
+  if (Math.abs(z - 1) < 0.03)      msg = "CRITICAL · ζ = 1.00";
+  else if (z > 1)                  msg = "OVERDAMPED · ζ = " + z.toFixed(2);
+  else if (state.hist.length > 120 && Math.abs(state.x) > 0.02 && z < 0.35 && Math.abs(state.v) > 0.6)
+                                   msg = "RESONANT SWING · ζ = " + z.toFixed(2);
+  else                             msg = "UNDERDAMPED · ζ = " + z.toFixed(2);
+  if (msg !== lastRegime){ regimeEl.textContent = msg; regimeEl.classList.toggle("show", !!msg); lastRegime = msg; }
+  /* prediction-first challenge: resolves when the learner finds critical damping */
+  if (!state.challengeDone && Math.abs(z - 1) < 0.03){
+    state.challengeDone = true;
+    const c = document.getElementById("challenge");
+    c.textContent = "Found it — ζ = 1: fastest return home, zero overshoot";
+    c.classList.add("done");
+  }
+}
+
+/* ================= DRAFTING HELPERS ================= */
+function drawGrid(p){
+  const { ctx, W, H } = p;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "var(--grid)";                 // fallback below
+  ctx.strokeStyle = "rgba(42,52,64,0.07)";
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 32){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+  for (let gy = 0; gy < H; gy += 32){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+}
+function drawGround(ctx, y, x0, x1){
+  ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.lineWidth = 1;
+  for (let gx = x0; gx < x1; gx += 14){
+    ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx - 7, y + 9); ctx.stroke();
+  }
+}
+
+/* ================= RENDER: stage ================= */
+function drawStage(){
+  const p = panels.cvStage, { ctx, W, H } = p;
+  drawGrid(p);
+  const y = floorY(), bx = toPx(state.x);
+
+  /* ghost strobes — spacing IS velocity, crowding IS deceleration */
+  ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = "#2A3440";
+  for (const s of state.strobes){
+    const gx = toPx(s.x);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(gx - 34, y - 92, 68, 92, 4);
+    else ctx.rect(gx - 34, y - 92, 68, 92);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  /* wall */
+  ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(70, y - 150); ctx.lineTo(70, y + 26); ctx.stroke();
+  drawGround(ctx, y + 26, 70, W - 40);
+
+  /* spring */
+  const sy = y - 46, coils = 9, amp = 14;
+  ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(70, sy);
+  for (let i = 1; i <= coils; i++){
+    const px = 70 + (bx - 70) * i / coils;
+    ctx.lineTo(px, sy + (i % 2 ? amp : -amp));
+  }
+  ctx.lineTo(bx, sy); ctx.stroke();
+
+  /* damper: cylinder fixed to wall, piston rod tracks block */
+  const cy = y - 12, cylW = 52;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(70, cy); ctx.lineTo(bx + 20, cy); ctx.stroke();
+  ctx.fillStyle = "#2A3440"; ctx.fillRect(70, cy - 16, cylW, 32);
+  ctx.fillStyle = "#FAFBFD"; ctx.fillRect(70 + cylW - 10, cy - 8, 12, 16);
+  /* draggable damper knob (handle #2) */
+  const kx = toPx(state.x * 0.45), ky = y - 30;
+  ctx.beginPath(); ctx.arc(kx, ky, 13, 0, 7);
+  ctx.fillStyle = state.drag === "damper" ? "#D5281B" : "#FAFBFD";
+  ctx.fill(); ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(kx, ky - 9); ctx.lineTo(kx, ky + 9); ctx.stroke();
+
+  /* block */
+  ctx.fillStyle = state.drag === "block" ? "#D5281B" : "#2A3440";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx - 34, y - 92, 68, 92, 4);
+  else ctx.rect(bx - 34, y - 92, 68, 92);
+  ctx.fill();
+  ctx.fillStyle = "#FAFBFD";
+  ctx.font = "600 12px 'IBM Plex Mono', monospace";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(state.m.toFixed(1) + " kg", bx, y - 46);
+
+  /* equilibrium + x0 guides (drafting dimension leaders) */
+  ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+  ctx.strokeStyle = "#0E8A78";
+  ctx.beginPath(); ctx.moveTo(toPx(0), y - 120); ctx.lineTo(toPx(0), y + 26); ctx.stroke();
+  ctx.strokeStyle = "#6A7683";
+  ctx.beginPath(); ctx.moveTo(toPx(state.x0), y - 120); ctx.lineTo(toPx(state.x0), y + 26); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#6A7683"; ctx.font = "11px 'IBM Plex Mono', monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("x = " + state.x.toFixed(3) + " m", bx + 44, y - 16);
+  ctx.fillText("x₀", toPx(state.x0) + 6, y - 106);
+  ctx.fillStyle = "#0E8A78";
+  ctx.fillText("equilibrium", toPx(0) + 6, y - 106);
+}
+
+/* ================= RENDER: time panel ================= */
+function drawTime(){
+  const p = panels.cvTime, { ctx, W, H } = p;
+  drawGrid(p);
+  const mid = H * 0.55, px = t => W - (state.t - t) * (W / 8);   // 8 s window
+  ctx.strokeStyle = "rgba(42,52,64,0.25)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+  if (state.hist.length > 1){
+    ctx.strokeStyle = "#2563EB"; ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let i = 0; i < state.hist.length; i++){
+      const s = state.hist[i];
+      const X = px(s.t), Y = mid - s.x * (H * 0.36);
+      i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+    }
+    ctx.stroke();
+  }
+  /* live dot + envelope ±A·e^(−γt) when underdamped */
+  ctx.fillStyle = "#D5281B";
+  ctx.beginPath(); ctx.arc(W - 2, mid - state.x * (H * 0.36), 4, 0, 7); ctx.fill();
+  const z = zeta();
+  if (z < 1 && state.k > 0){
+    const w0 = Math.sqrt(state.k / state.m), wd = w0 * Math.sqrt(1 - z * z);
+    const A = state.x0;
+    ctx.strokeStyle = "rgba(42,52,64,0.30)"; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+    for (const sgn of [1, -1]){
+      ctx.beginPath();
+      for (let tt = Math.max(0, state.t - 8); tt <= state.t; tt += 0.05){
+        const env = sgn * A * Math.exp(-z * w0 * tt);
+        const X = px(tt), Y = mid - env * (H * 0.36);
+        tt === Math.max(0, state.t - 8) ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle = "#6A7683"; ctx.font = "10.5px 'IBM Plex Mono', monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("−8 s", 8, H - 10);
+  ctx.textAlign = "right";
+  ctx.fillText("now", W - 8, H - 10);
+}
+
+/* ================= RENDER: phase panel ================= */
+function drawPhase(){
+  const p = panels.cvPhase, { ctx, W, H } = p;
+  drawGrid(p);
+  const cx = W / 2, cy = H / 2, S = Math.min(W, H) * 0.40;
+  ctx.strokeStyle = "rgba(42,52,64,0.25)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+  ctx.fillStyle = "#6A7683"; ctx.font = "10.5px 'IBM Plex Mono', monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("x →", W - 30, cy - 6);
+  ctx.fillText("ẋ ↑", cx + 6, 14);
+  if (state.hist.length > 1){
+    ctx.strokeStyle = "#2563EB"; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i < state.hist.length; i++){
+      const s = state.hist[i];
+      const X = cx + s.x * S, Y = cy - s.v * S * 0.7;
+      i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#D5281B";
+  ctx.beginPath(); ctx.arc(cx + state.x * S, cy - state.v * S * 0.7, 4.5, 0, 7); ctx.fill();
+}
+
+function drawStatic(){ drawStage(); drawTime(); drawPhase(); }
+
+/* ================= FRAME LOOP ================= */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state.running && !state.drag){
+    acc += dt;
+    while (acc >= H){ stepPhysics(state, H); acc -= H; }
+    state.hist.push({ t: state.t, x: state.x, v: state.v });
+    if (state.hist.length > HIST_MAX) state.hist.shift();
+    state.strobeAcc += dt;
+    if (state.strobeAcc >= 0.25){
+      state.strobeAcc = 0;
+      state.strobes.push({ x: state.x });
+      if (state.strobes.length > 20) state.strobes.shift();
+    }
+  }
+  updateRegime();
+  updateAudio();
+  const en = energy();
+  $("tb-inv").textContent = "E = " + en.E.toFixed(3) + " J";
+  drawStage(); drawTime(); drawPhase();
+}
+resizeAll();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VSEPR Geometry Workbench — Atelier</title>
+<!-- Art Direction Commitment: Tactile Bauhaus Primary Apparatus · Radial/Stage-Center
+     Workbench · Archivo Black + Space Mono · matte off-white #F5F3EE, primary triad:
+     vermilion = lone pairs (bulky, dominant), cobalt = bonding domains, signal yellow =
+     dipole/resultant, charcoal = structure. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F3EE; --ink:#26241F; --ink-soft:#7A766C;
+    --red:#D5281B; --blue:#1D4ED8; --yellow:#F2B705; --line:rgba(38,36,31,0.14);
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Archivo","Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block;touch-action:none}
+
+  /* perimeter callouts — stage-center workbench */
+  .callout{
+    position:absolute; padding:10px 14px; border:2px solid var(--ink); background:var(--paper);
+    box-shadow:4px 4px 0 var(--ink); max-width:230px;
+  }
+  #c-geometry{top:20px; left:20px}
+  #c-geometry h1{font-family:"Archivo Black","Archivo",sans-serif;font-size:21px;letter-spacing:-0.01em}
+  #c-geometry .sub{font-family:"Space Mono",monospace;font-size:11px;color:var(--ink-soft);margin-top:2px}
+  #c-angles{bottom:88px; left:20px; font-family:"Space Mono",monospace;font-size:12px;
+    font-variant-numeric:tabular-nums; line-height:1.65}
+  #c-angles b{font-weight:700}
+  #c-invariant{top:20px; right:20px; font-family:"Space Mono",monospace;font-size:11.5px;
+    font-variant-numeric:tabular-nums; line-height:1.7}
+  #c-invariant .inv{color:var(--ink); font-weight:700}
+
+  /* bottom tactile transport */
+  #dock{
+    position:absolute; left:50%; bottom:18px; transform:translateX(-50%);
+    display:flex; gap:8px; align-items:center; padding:10px 14px;
+    border:2px solid var(--ink); background:var(--paper); box-shadow:4px 4px 0 var(--ink);
+  }
+  .pill{font-family:"Space Mono",monospace; font-size:12px; font-weight:700; letter-spacing:0.04em;
+    padding:7px 13px; cursor:pointer; border:2px solid var(--ink); background:var(--paper)}
+  .pill:hover{background:var(--yellow)}
+  .pill.on{background:var(--ink); color:var(--paper)}
+  .sep{width:2px; height:26px; background:var(--ink); margin:0 4px}
+  .ctl{display:flex; align-items:center; gap:7px; font-size:11px}
+  .ctl label{font-family:"Space Mono",monospace; letter-spacing:0.03em; color:var(--ink-soft)}
+  .ctl input[type=range]{width:86px; accent-color:var(--red)}
+  #regime{
+    position:absolute; top:96px; left:20px; font-family:"Space Mono",monospace; font-size:12px;
+    font-weight:700; letter-spacing:0.05em; color:var(--paper); background:var(--red);
+    padding:5px 12px; opacity:0; transition:opacity .3s; border:2px solid var(--ink);
+    box-shadow:3px 3px 0 var(--ink);
+  }
+  #regime.show{opacity:1}
+  #challenge{
+    position:absolute; top:96px; left:20px; max-width:280px; padding:6px 12px;
+    border:1.5px solid var(--ink); background:var(--paper); box-shadow:3px 3px 0 var(--ink);
+    font-family:"Space Mono",monospace; font-size:11.5px; color:var(--ink); transition:all .3s;
+  }
+  #challenge.done{border-color:var(--ink); background:var(--yellow)}
+  #hint{position:absolute; bottom:20px; right:20px; font-size:11.5px; color:var(--ink-soft);
+    text-align:right; line-height:1.6}
+  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .lbl{position:absolute; transform:translate(-50%,-50%); padding:2px 8px;
+    border:1.5px solid var(--ink); background:var(--paper); font-family:"Space Mono",monospace;
+    font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+  @media (max-width:900px){ #c-angles, #hint{display:none} }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<div class="callout" id="c-geometry">
+  <h1 id="g-name">Tetrahedral</h1>
+  <div class="sub" id="g-sub">AX₄ · 4 electron domains</div>
+</div>
+
+<div class="callout" id="c-angles">
+  <b id="a-min">109.5°</b> <span style="color:var(--ink-soft)">min angle</span><br>
+  <b id="a-max">109.5°</b> <span style="color:var(--ink-soft)">max angle</span><br>
+  <b id="a-lp">0</b> <span style="color:var(--ink-soft)">lone pair(s)</span>
+</div>
+
+<div class="callout" id="c-invariant">
+  repulsion energy<br>
+  <span class="inv" id="inv-e">—</span><br>
+  <span style="color:var(--ink-soft)">∑ 1/d² — falls as domains</span><br>
+  <span style="color:var(--ink-soft)">spread; never rises on release</span>
+</div>
+
+<div id="regime"></div>
+<div id="challenge">Challenge: drag two lobes together, release, and watch them spring apart to the ideal angle</div>
+
+<div id="hint">drag any domain lobe ·<br>empty-drag orbits the camera</div>
+
+<div id="dock">
+  <div class="pill" data-n="2">AX₂</div>
+  <div class="pill" data-n="3">AX₃</div>
+  <div class="pill on" data-n="4">AX₄</div>
+  <div class="pill" data-n="5">AX₅</div>
+  <div class="pill" data-n="6">AX₆</div>
+  <div class="sep"></div>
+  <div class="pill" id="lp" title="toggle a lone pair">+ LP</div>
+  <div class="sep"></div>
+  <div class="ctl"><label>LP BULK</label><input id="bulk" type="range" min="1" max="4" step="0.1" value="2"><span id="bulkV" style="font-family:'Space Mono',monospace">2.0×</span></div>
+  <div class="ctl"><label>RELAX</label><input id="relax" type="range" min="0" max="1" step="0.05" value="1"><span id="relaxV" style="font-family:'Space Mono',monospace">ON</span></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ================= STATE → SOLVER (sphere-constrained repulsion) =================
+   Each domain i lives on the unit sphere. Free coordinate = tangent velocity.
+   Repulsion F_ij ∝ w_i w_j / d²  (d = chord distance), projected onto the tangent
+   plane, then semi-implicit Euler + re-normalization. Lone pairs weigh more. */
+const state = {
+  domains: [],                        // {pos:THREE.Vector3, vel:THREE.Vector3, lp:bool}
+  nBond: 4, nLP: 0,
+  bulk: 2,                            // lone-pair bulk multiplier
+  relax: 1,                           // relaxation stiffness 0..1
+  dragging: -1,
+  running: true,
+  strobeAcc: 0,                       // ghost trail sampling (drag path)
+  challengeDone: false,
+};
+const H = 1 / 120; let acc = 0;
+
+function seedDomains(nBond, nLP){
+  state.domains = [];
+  const n = nBond + nLP;
+  // deterministic near-optimal seeds per count (perturbed Fibonacci sphere)
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++){
+    const y = 1 - (i + 0.5) * 2 / n;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const th = golden * i + 0.7;
+    state.domains.push({
+      pos: new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r),
+      vel: new THREE.Vector3(),
+      lp: i >= nBond,
+    });
+  }
+}
+function repulsionEnergy(){
+  let E = 0;
+  for (let i = 0; i < state.domains.length; i++)
+    for (let j = i + 1; j < state.domains.length; j++){
+      const d = Math.max(state.domains[i].pos.distanceTo(state.domains[j].pos), 0.05);
+      E += wOf(i) * wOf(j) / (d * d);
+    }
+  return E;
+}
+const wOf = i => state.domains[i].lp ? state.bulk : 1;
+
+function stepDomains(dt){
+  const n = state.domains.length;
+  const F = state.domains.map(() => new THREE.Vector3());
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++){
+      const pi = state.domains[i].pos, pj = state.domains[j].pos;
+      const dir = pi.clone().sub(pj);
+      const d2 = Math.max(dir.lengthSq(), 0.0025);
+      /* repulsion force ∝ w_i·w_j / d² along the separation direction */
+      dir.normalize().multiplyScalar(wOf(i) * wOf(j) / d2 * 0.02);
+      F[i].add(dir); F[j].sub(dir);
+    }
+  for (let i = 0; i < n; i++){
+    if (i === state.dragging) continue;
+    const dom = state.domains[i];
+    // project force onto tangent plane of the sphere
+    const tangent = F[i].clone().sub(dom.pos.clone().multiplyScalar(F[i].dot(dom.pos)));
+    dom.vel.addScaledVector(tangent, dt * 60 * state.relax);
+    dom.vel.multiplyScalar(0.92);                       // damping → settle
+    dom.pos.addScaledVector(dom.vel, dt);
+    dom.pos.normalize();                                // constraint
+  }
+}
+
+/* ================= SCENE ================= */
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xF5F3EE);
+scene.fog = new THREE.Fog(0xF5F3EE, 12, 30);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(3.4, 2.4, 4.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 2.2; controls.maxDistance = 12;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xE3DFD5, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(4, 6, 3); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xF2B705, 0.25); fill.position.set(-5, -2, -4); scene.add(fill);
+
+/* workbench plinth */
+const plinth = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.6, 2.8, 0.22, 64),
+  new THREE.MeshStandardMaterial({ color: 0xE1DDD2, roughness: 0.9 })
+);
+plinth.position.y = -2.1; plinth.receiveShadow = true; scene.add(plinth);
+
+/* central atom */
+const atom = new THREE.Mesh(
+  new THREE.SphereGeometry(0.55, 48, 32),
+  new THREE.MeshStandardMaterial({ color: 0x26241F, roughness: 0.35 })
+);
+atom.castShadow = true; scene.add(atom);
+
+/* domain lobes: pooled — created for max count once, visibility toggled */
+const R = 1.55;
+const lobes = [];
+for (let i = 0; i < 6; i++){
+  const isLPLook = false;
+  const bond = new THREE.Mesh(
+    new THREE.SphereGeometry(0.34, 32, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1D4ED8, roughness: 0.3 })
+  );
+  const stick = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.045, 1, 12),
+    new THREE.MeshStandardMaterial({ color: 0x26241F, roughness: 0.5 })
+  );
+  bond.castShadow = true;
+  scene.add(bond); scene.add(stick);
+  lobes.push({ bond, stick });
+}
+
+/* dipole arrow (pooled) */
+const dipoleArrow = new THREE.ArrowHelper(
+  new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.4, 0xF2B705, 0.3, 0.18
+);
+dipoleArrow.visible = false; scene.add(dipoleArrow);
+
+function syncLobes(){
+  state.domains.forEach((dom, i) => {
+    const { bond, stick } = lobes[i];
+    bond.visible = stick.visible = true;
+    bond.position.copy(dom.pos).multiplyScalar(R);
+    bond.material.color.set(dom.lp ? 0xD5281B : 0x1D4ED8);
+    bond.scale.setScalar(dom.lp ? state.bulk * 0.62 : 1);
+    // stick from atom surface to lobe
+    const a = dom.pos.clone().multiplyScalar(0.5);
+    const b = dom.pos.clone().multiplyScalar(R);
+    stick.position.copy(a).add(b).multiplyScalar(0.5);
+    stick.scale.y = a.distanceTo(b);
+    stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dom.pos);
+  });
+  for (let i = state.domains.length; i < 6; i++) lobes[i].bond.visible = lobes[i].stick.visible = false;
+}
+
+/* pooled ghost lobes — trail of where the dragged lobe has been (ring buffer) */
+const GHOSTS = 12;
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x1D4ED8, transparent: true, opacity: 0.28 });
+const ghosts = [];
+for (let i = 0; i < GHOSTS; i++){
+  const g = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), ghostMat);
+  g.visible = false; scene.add(g);
+  ghosts.push(g);
+}
+let ghostHead = 0;
+function syncGhosts(dt){
+  if (state.dragging >= 0){
+    state.strobeAcc += dt;
+    if (state.strobeAcc >= 0.12){
+      state.strobeAcc = 0;
+      const g = ghosts[ghostHead];
+      g.position.copy(state.domains[state.dragging].pos).multiplyScalar(R);
+      g.visible = true;
+      ghostHead = (ghostHead + 1) % GHOSTS;
+    }
+  }
+}
+
+/* ================= DOM LABELS (pooled) ================= */
+const labelsEl = document.getElementById("labels");
+const angleLabel = document.createElement("div");
+angleLabel.className = "lbl"; labelsEl.appendChild(angleLabel);
+const _v = new THREE.Vector3();
+function worldToScreen(p){
+  _v.copy(p).project(camera);
+  return { x: (_v.x * 0.5 + 0.5) * innerWidth, y: (-_v.y * 0.5 + 0.5) * innerHeight, behind: _v.z > 1 };
+}
+let anglePair = [0, 1];
+function updateLabels(){
+  const [i, j] = anglePair;
+  if (state.domains.length < 2){ angleLabel.style.opacity = 0; return; }
+  const mid = state.domains[i].pos.clone().multiplyScalar(R)
+    .add(state.domains[j].pos.clone().multiplyScalar(R)).multiplyScalar(0.55);
+  const s = worldToScreen(mid);
+  angleLabel.style.opacity = s.behind ? 0 : 1;
+  angleLabel.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px)`;
+  const ang = state.domains[i].pos.angleTo(state.domains[j].pos) * 180 / Math.PI;
+  angleLabel.textContent = "∠" + ang.toFixed(1) + "°";
+}
+
+/* ================= GEOMETRY CLASSIFIER (computed, not declared) ================= */
+function classify(){
+  const n = state.domains.length;
+  const nLP = state.domains.filter(d => d.lp).length;
+  const sub = { 0: "", 1: "AX₄E", 2: "AX₄E₂", 3: "AX₄E₃" }[nLP] ?? `AX${nBond()}E${nLP}`;
+  const names = {
+    "2,0": ["Linear", "180°"], "3,0": ["Trigonal planar", "120°"],
+    "2,1": ["Bent", "< 120°"], "4,0": ["Tetrahedral", "109.5°"],
+    "3,1": ["Trigonal pyramidal", "107°"], "2,2": ["Bent", "104.5°"],
+    "5,0": ["Trigonal bipyramidal", "90° / 120°"], "4,1": ["Seesaw", "< 120°"],
+    "3,2": ["T-shaped", "≈ 90°"], "6,0": ["Octahedral", "90°"],
+    "5,1": ["Square pyramidal", "< 90°"], "4,2": ["Square planar", "90°"],
+  };
+  const [name] = names[`${n},${nLP}`] || ["Distorted", ""];
+  return { name, sub: `AX${n - nLP}${nLP ? "E" + nLP : ""} · ${n} electron domains` };
+}
+const nBond = () => state.domains.filter(d => !d.lp).length;
+
+/* angle extremes */
+function angleStats(){
+  const bonds = state.domains.map((d, i) => ({ d, i })).filter(x => !x.d.lp);
+  let min = 180, max = 0, pair = [0, 1];
+  for (let a = 0; a < bonds.length; a++)
+    for (let b = a + 1; b < bonds.length; b++){
+      const ang = bonds[a].d.pos.angleTo(bonds[b].d.pos) * 180 / Math.PI;
+      if (ang < min){ min = ang; pair = [bonds[a].i, bonds[b].i]; }
+      if (ang > max) max = ang;
+    }
+  return { min, max, pair };
+}
+
+/* ================= DIP (molecular dipole when domains differ) =================
+   With identical ligands Σq·r⃗ = 0 — the learner sees the arrow collapse to zero.
+   Slider "LP BULK" doubles as polarity mix: LP domains carry extra charge weight. */
+function dipoleMoment(){
+  const d = new THREE.Vector3();
+  for (const dom of state.domains) d.addScaledVector(dom.pos, dom.lp ? state.bulk * 0.5 : 1);
+  return d;
+}
+
+/* ================= INTERACTION: raycast drag + orbit mutex ================= */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+const dragPlane = new THREE.Plane(), hitPt = new THREE.Vector3();
+function setPtr(e){
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+}
+function lobeIndexAt(){
+  ray.setFromCamera(ptr, camera);
+  const meshes = lobes.filter(l => l.bond.visible).map(l => l.bond);
+  const hits = ray.intersectObjects(meshes, false);
+  if (!hits.length) return -1;
+  return lobes.findIndex(l => l.bond === hits[0].object);
+}
+renderer.domElement.addEventListener("pointerdown", e => {
+  setPtr(e);
+  const idx = lobeIndexAt();
+  if (idx >= 0){
+    state.dragging = idx;
+    controls.enabled = false;                              // orbit/drag mutex
+    renderer.domElement.setPointerCapture(e.pointerId);
+    renderer.domElement.style.cursor = "grabbing";
+    const p = state.domains[idx].pos.clone().multiplyScalar(R);
+    dragPlane.setFromNormalAndCoplanarPoint(p.clone().normalize(), p);
+  }
+});
+renderer.domElement.addEventListener("pointermove", e => {
+  setPtr(e);
+  if (state.dragging >= 0){
+    ray.setFromCamera(ptr, camera);
+    if (ray.ray.intersectPlane(dragPlane, hitPt)){
+      const p = hitPt.clone().sub(atom.position).normalize();
+      state.domains[state.dragging].pos.copy(p);           // grab = rewrite geometry
+      state.domains[state.dragging].vel.set(0, 0, 0);
+    }
+  } else {
+    renderer.domElement.style.cursor = lobeIndexAt() >= 0 ? "grab" : "default";
+  }
+});
+renderer.domElement.addEventListener("pointerup", e => {
+  if (state.dragging < 0) return;
+  state.dragging = -1;
+  controls.enabled = true;
+  try{ renderer.domElement.releasePointerCapture(e.pointerId); }catch(_){}
+  renderer.domElement.style.cursor = "grab";
+});
+
+/* ================= HUD ================= */
+const $ = id => document.getElementById(id);
+document.querySelectorAll(".pill[data-n]").forEach(p => p.addEventListener("click", () => {
+  document.querySelectorAll(".pill[data-n]").forEach(q => q.classList.remove("on"));
+  p.classList.add("on");
+  state.nBond = +p.dataset.n;
+  state.nLP = Math.min(state.nLP, state.nBond >= 2 ? 2 : 1);
+  if (state.nBond + state.nLP > 6) state.nLP = 6 - state.nBond;
+  seedDomains(state.nBond, state.nLP);
+  $("lp").classList.toggle("on", state.nLP > 0);
+  $("lp").textContent = state.nLP > 0 ? "+ LP ✓" : "+ LP";
+}));
+$("lp").addEventListener("click", () => {
+  state.nLP = state.nLP ? 0 : Math.min(2, 6 - state.nBond);
+  $("lp").classList.toggle("on", state.nLP > 0);
+  $("lp").textContent = state.nLP > 0 ? "+ LP ✓" : "+ LP";
+  seedDomains(state.nBond, state.nLP);
+});
+$("bulk").addEventListener("input", () => {
+  state.bulk = +$("bulk").value;
+  $("bulkV").textContent = state.bulk.toFixed(1) + "×";
+});
+$("relax").addEventListener("input", () => {
+  state.relax = +$("relax").value;
+  $("relaxV").textContent = state.relax === 0 ? "OFF" : Math.round(state.relax * 100) + "%";
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+dispatchEvent(new Event("resize"));
+
+/* ================= REGIME + CALLOUTS ================= */
+const regimeEl = $("regime"); let lastRegime = "";
+let lastE = Infinity;
+function updateReadouts(){
+  const cls = classify();
+  $("g-name").textContent = cls.name;
+  $("g-sub").textContent = cls.sub;
+  const st = angleStats();
+  anglePair = st.pair;
+  $("a-min").textContent = state.domains.filter(d => !d.lp).length > 1 ? st.min.toFixed(1) + "°" : "—";
+  $("a-max").textContent = state.domains.filter(d => !d.lp).length > 1 ? st.max.toFixed(1) + "°" : "—";
+  $("a-lp").textContent = state.domains.filter(d => d.lp).length;
+
+  const E = repulsionEnergy();
+  $("inv-e").textContent = E.toFixed(2);
+
+  /* regime badge: released drag that INCREASES min-angle past ideal = "found ideal" */
+  let msg = "";
+  const ideal = { "2,0": 180, "3,0": 120, "4,0": 109.5, "5,0": 90, "6,0": 90 }[`${state.domains.length},${state.domains.filter(d => d.lp).length}`];
+  if (ideal && st.min > 0 && Math.abs(st.min - ideal) < 1.2 && state.dragging < 0)
+    msg = "IDEAL " + cls.name.toUpperCase() + " · " + ideal + "°";
+  if (msg !== lastRegime){ regimeEl.textContent = msg; regimeEl.classList.toggle("show", !!msg); lastRegime = msg; }
+  lastE = E;
+
+  /* prediction-first challenge: resolves when a released lobe settles near its ideal spread */
+  if (!state.challengeDone && state.dragging < 0 && st.min > 0 && ideal &&
+      Math.abs(st.min - ideal) < 1.2){
+    state.challengeDone = true;
+    const c = document.getElementById("challenge");
+    c.textContent = "Found it — repulsion always relaxes to the ideal spread";
+    c.classList.add("done");
+  }
+}
+
+/* ================= FRAME LOOP ================= */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state.running && state.relax > 0){
+    acc += dt;
+    while (acc >= H){ stepDomains(H); acc -= H; }
+  }
+  syncLobes();
+  /* dipole arrow */
+  const dip = dipoleMoment();
+  const mag = dip.length();
+  dipoleArrow.visible = mag > 0.12;
+  if (dipoleArrow.visible){
+    dipoleArrow.position.set(0, 0, 0);
+    dipoleArrow.setDirection(dip.clone().normalize());
+    dipoleArrow.setLength(Math.min(2.6, 0.5 + mag * 0.7), 0.28, 0.16);
+  }
+  controls.update();
+  syncGhosts(dt);
+  updateReadouts();
+  updateLabels();
+  renderer.render(scene, camera);
+}
+seedDomains(4, 0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
