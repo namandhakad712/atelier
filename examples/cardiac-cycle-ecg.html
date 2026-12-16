@@ -137,6 +137,15 @@
   .why{font:italic 10.6px/1.45 var(--font-display); color:var(--ink-soft); margin-top:4px}
   @media (max-width:1000px){ #rail{width:200px} #challenge{display:none} }
 </style>
+<style id="v203-chrome">
+/* v2.0.3 — study chrome is opt-in; default view is the interactive apparatus */
+body:not(.study) #turnbar, body:not(.study) #turnBox,
+body:not(.study) #vaultTab, body:not(.study) #vault, body:not(.study) #vaultDrawer,
+body:not(.study) #tPrev, body:not(.study) #tNext, body:not(.study) #turnLbl,
+body:not(.study) #cap { display: none !important; }
+#studyToggle { white-space: nowrap; }
+#studyToggle[aria-pressed="true"] { outline: 1px solid currentColor; }
+</style>
 </head>
 <body>
 <canvas id="scope" aria-label="Heart cross-section with synchronized Wiggers, ECG and valve traces"></canvas>
@@ -146,7 +155,7 @@
 
 <section id="rail" class="panel">
   <h1>Cardiac Cycle · Wiggers</h1>
-  <div class="sub">LEAD II · 37 °C · NEET</div>
+  <div class="sub">LEAD II · 37 °C · TELEMETRY</div>
 
   <div class="inv">
     <div class="hd"><span>60/BPM</span><b id="ivT">0.8333 s</b></div>
@@ -160,7 +169,7 @@
   <div class="ctl"><label>SOUND</label><input id="vol" type="range" min="0" max="100" step="1" value="0"><span class="val" id="volV">off</span></div>
 
   <div class="pills" id="presets">
-    <button class="pill" data-preset="72">NCERT 72</button>
+    <button class="pill" data-preset="72">Rest 72</button>
     <button class="pill" data-preset="50">Athlete 50</button>
     <button class="pill" data-preset="160">Tachy 160</button>
   </div>
@@ -1339,6 +1348,24 @@ setTurn(1);
 updateRegime();
 draw();
 requestAnimationFrame(frame);
+</script>
+<script id="v203-study-toggle">
+(function(){
+  try{
+    if (document.getElementById("studyToggle")) return;
+    var b = document.createElement("button");
+    b.id = "studyToggle"; b.type = "button"; b.className = "tbtn";
+    b.textContent = "Study ✦"; b.title = "Show study aids: turns + vault";
+    b.setAttribute("aria-pressed", "false");
+    var host = document.querySelector(".transport") || document.body;
+    host.appendChild(b);
+    b.addEventListener("click", function(){
+      var on = document.body.classList.toggle("study");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "Study ×" : "Study ✦";
+    });
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

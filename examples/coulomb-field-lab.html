@@ -188,6 +188,19 @@
   .v-recall-fb.ok{color:var(--test); border-left-color:var(--test)}
   @media (max-width:900px){ body{grid-template-columns:1fr} #essay{display:none} }
 </style>
+<style id="v203-chrome">
+/* v2.0.3 — study chrome is opt-in; default view is the interactive apparatus */
+body:not(.study) #turnbar, body:not(.study) #turnBox,
+body:not(.study) #vaultTab, body:not(.study) #vault, body:not(.study) #vaultDrawer,
+body:not(.study) #tPrev, body:not(.study) #tNext, body:not(.study) #turnLbl,
+body:not(.study) #cap { display: none !important; }
+#studyToggle { white-space: nowrap; }
+#studyToggle[aria-pressed="true"] { outline: 1px solid currentColor; }
+
+#stage > #challenge { top: 16px !important; left: 16px !important; right: auto !important; transform: none !important;
+  max-width: 370px !important; text-align: left !important; }
+body.study #turnBox { bottom: 88px; }
+</style>
 </head>
 <body>
 
@@ -247,7 +260,7 @@
     <div class="track"><div class="fill" id="e-fill"></div></div>
   </div>
   <button id="exportBtn">⤓ Export lab card</button>
-  <div id="caption"><b>Fig. 1</b> — field of two point charges · arrows: E · lines: integrated streamlines · loops: equipotentials</div>
+  <div id="caption"><b>Fig. 1</b> — two point charges · arrows: E · integrated streamlines · loops: equipotentials</div>
   <div id="turnBox">
     <div id="turnPill"><span class="tstep" id="turnPrev" title="Previous turn (←)">◀</span><span id="turnLabel">Turn 1/4</span><span class="tstep" id="turnNext" title="Next turn (→)">▶</span></div>
     <div id="turnCap"></div>
@@ -983,6 +996,24 @@ requestAnimationFrame(frame);
     }
   };
   refreshTurnUI();
+})();
+</script>
+<script id="v203-study-toggle">
+(function(){
+  try{
+    if (document.getElementById("studyToggle")) return;
+    var b = document.createElement("button");
+    b.id = "studyToggle"; b.type = "button"; b.className = "pill";
+    b.textContent = "Study ✦"; b.title = "Show study aids: turns + vault";
+    b.setAttribute("aria-pressed", "false");
+    var host = document.querySelector(".dock .pills") || document.body;
+    host.appendChild(b);
+    b.addEventListener("click", function(){
+      var on = document.body.classList.toggle("study");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "Study ×" : "Study ✦";
+    });
+  }catch(e){}
 })();
 </script>
 </body>

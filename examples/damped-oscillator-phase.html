@@ -179,6 +179,19 @@
       grid-template-areas:"stage stage" "time phase" "bottom bottom"}
   }
 </style>
+<style id="v203-chrome">
+/* v2.0.3 — study chrome is opt-in; default view is the interactive apparatus */
+body:not(.study) #turnbar, body:not(.study) #turnBox,
+body:not(.study) #vaultTab, body:not(.study) #vault, body:not(.study) #vaultDrawer,
+body:not(.study) #tPrev, body:not(.study) #tNext, body:not(.study) #turnLbl,
+body:not(.study) #cap { display: none !important; }
+#studyToggle { white-space: nowrap; }
+#studyToggle[aria-pressed="true"] { outline: 1px solid currentColor; }
+#bottom #studyToggle { order: -1; }
+
+#stage > #challenge { top: 10px !important; left: auto !important; right: 12px !important; transform: none !important;
+  max-width: 268px !important; }
+</style>
 </head>
 <body>
 
@@ -935,6 +948,24 @@ requestAnimationFrame(frame);
       }
     }
   };
+})();
+</script>
+<script id="v203-study-toggle">
+(function(){
+  try{
+    if (document.getElementById("studyToggle")) return;
+    var b = document.createElement("button");
+    b.id = "studyToggle"; b.type = "button"; b.className = "tbtn";
+    b.textContent = "Study ✦"; b.title = "Show study aids: turns + vault";
+    b.setAttribute("aria-pressed", "false");
+    var host = document.querySelector("#bottom") || document.body;
+    host.appendChild(b);
+    b.addEventListener("click", function(){
+      var on = document.body.classList.toggle("study");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "Study ×" : "Study ✦";
+    });
+  }catch(e){}
 })();
 </script>
 </body>

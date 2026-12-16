@@ -83,6 +83,15 @@
   .sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--ink);flex:none}
   #closeVault{background:none;border:none;font-size:18px;cursor:pointer;color:var(--soft)}
 </style>
+<style id="v203-chrome">
+/* v2.0.3 — study chrome is opt-in; default view is the interactive apparatus */
+body:not(.study) #turnbar, body:not(.study) #turnBox,
+body:not(.study) #vaultTab, body:not(.study) #vault, body:not(.study) #vaultDrawer,
+body:not(.study) #tPrev, body:not(.study) #tNext, body:not(.study) #turnLbl,
+body:not(.study) #cap { display: none !important; }
+#studyToggle { white-space: nowrap; }
+#studyToggle[aria-pressed="true"] { outline: 1px solid currentColor; }
+</style>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -91,12 +100,12 @@
 <div id="regime"></div>
 <div id="hud" class="glass">
   <h1>Refraction · Prism · TIR</h1>
-  <div class="sub">NCERT / JEE · Darkroom Bench · 02</div>
+  <div class="sub">DARKROOM BENCH · SPECTRAL LIGHT</div>
   <div class="ctl"><label>n₁</label><input id="sN1" type="range" min="100" max="200" step="1" value="150"><span class="val" id="vN1">1.50</span></div>
   <div class="ctl"><label>n₂</label><input id="sN2" type="range" min="100" max="250" step="1" value="100"><span class="val" id="vN2">1.00</span></div>
   <div class="ctl"><label>λ</label><input id="sLam" type="range" min="400" max="700" step="5" value="550"><span class="val" id="vLam">550 nm</span></div>
   <div class="pills">
-    <div class="pill" data-p="ncert">NCERT air-glass</div>
+    <div class="pill" data-p="ncert">Air → glass</div>
     <div class="pill" data-p="tir">TIR θ=θc</div>
     <div class="pill" data-p="prism">Prism dispersion</div>
   </div>
@@ -482,6 +491,24 @@ function frame(now){
 }
 setTurn(1); syncHud();
 requestAnimationFrame(frame);
+</script>
+<script id="v203-study-toggle">
+(function(){
+  try{
+    if (document.getElementById("studyToggle")) return;
+    var b = document.createElement("button");
+    b.id = "studyToggle"; b.type = "button"; b.className = "pill";
+    b.textContent = "Study ✦"; b.title = "Show study aids: turns + vault";
+    b.setAttribute("aria-pressed", "false");
+    var host = document.querySelector("#hud .pills") || document.body;
+    host.appendChild(b);
+    b.addEventListener("click", function(){
+      var on = document.body.classList.toggle("study");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "Study ×" : "Study ✦";
+    });
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

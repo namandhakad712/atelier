@@ -172,6 +172,15 @@
   .v-recall-fb.ok{color:var(--ink); border-left-color:var(--red)}
   @media (max-width:900px){ #c-angles, #hint{display:none} }
 </style>
+<style id="v203-chrome">
+/* v2.0.3 — study chrome is opt-in; default view is the interactive apparatus */
+body:not(.study) #turnbar, body:not(.study) #turnBox,
+body:not(.study) #vaultTab, body:not(.study) #vault, body:not(.study) #vaultDrawer,
+body:not(.study) #tPrev, body:not(.study) #tNext, body:not(.study) #turnLbl,
+body:not(.study) #cap { display: none !important; }
+#studyToggle { white-space: nowrap; }
+#studyToggle[aria-pressed="true"] { outline: 1px solid currentColor; }
+</style>
 </head>
 <body>
 <div id="stage"></div>
@@ -876,6 +885,24 @@ requestAnimationFrame(frame);
       if (R.t > 4.5) state.recall = null;
     }
   };
+})();
+</script>
+<script id="v203-study-toggle">
+(function(){
+  try{
+    if (document.getElementById("studyToggle")) return;
+    var b = document.createElement("button");
+    b.id = "studyToggle"; b.type = "button"; b.className = "pill";
+    b.textContent = "Study ✦"; b.title = "Show study aids: turns + vault";
+    b.setAttribute("aria-pressed", "false");
+    var host = document.querySelector("#dock") || document.body;
+    host.appendChild(b);
+    b.addEventListener("click", function(){
+      var on = document.body.classList.toggle("study");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "Study ×" : "Study ✦";
+    });
+  }catch(e){}
 })();
 </script>
 </body>

@@ -64,6 +64,9 @@ Four sub-skills ship together:
 - **Context-triggered pedagogy.** Exam framing, mnemonics, level pills and step scaffolds appear
   **only** when the prompt asks for exam prep or a problem solution. Exploration prompts get pure
   tactile intuition — no NCERT/JEE/NEET tags unless requested.
+- **The existing 10 labs open on the apparatus.** Their legacy turn bar and Study Vault tab are
+  now opt-in behind a native `Study ✦` toggle, default labels are concept-driven rather than
+  exam-branded, and the densest HUD collisions were repaired. All 12 recordings were refreshed.
 - **3D-first studio upgrade.** Tier 2 now demands `RoomEnvironment` + `PMREMGenerator` IBL,
   ACES filmic tone mapping, `MeshPhysicalMaterial` clearcoat/transmission, `UnrealBloomPass`,
   camera waypoints and strict raycast drag-mutex. New **Tier 3** reference adds a complete
