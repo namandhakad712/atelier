@@ -12,7 +12,7 @@ description: >-
 license: MIT
 metadata:
   author: namandhakad712
-  version: "2.0.0"
+  version: "2.0.3"
 ---
 
 # Atelier — Studio-Grade Visual Labs
@@ -91,8 +91,10 @@ draggable handle + ghost trail to expose and break it **on the first interaction
 - **Tier 2 (~150 KB ESM importmap** — load `references/tier2-threejs.md`): pinned Vanilla
   Three.js (`three` + `OrbitControls`, same version) for 3D fields, VSEPR/orbitals, lattices,
   multivariable surfaces, mechanisms, anatomy.
-- **Tier 3 (repo-native React):** emit `@react-three/fiber` ONLY when `package.json` already
-  contains `react`; templates serve as specs.
+- **Tier 3 (repo-native R3F + Drei** — load `references/tier3-r3f.md`): emit
+  `@react-three/fiber` + `@react-three/drei` ONLY when `package.json` contains `react`;
+  `<Canvas shadows dpr={[1,2]}>`, `<Environment preset="studio"/>`, `<ContactShadows/>`,
+  `<MeshTransmissionMaterial/>`, `<Float/>`, `<Html>`, `useFrame` clamped delta.
 - **On-demand micro-modules:** KaTeX (~90 KB) for dense equations, `d3-force`/`d3-delaunay`
   (~20 KB) for network/Voronoi layouts, native Web Audio (0 KB) for sonification — only when
   pedagogically useful.
@@ -124,24 +126,28 @@ paragraphs, zero modals, zero quiz dialogs.
   Single `state` object; deterministic integrator `stepPhysics(state, dt)` (RK4 or semi-implicit
   Euler, fixed sub-steps, `dt = Math.min(rawDt, 0.05)`); pure `render(state)`; zero DOM
   allocations inside `requestAnimationFrame`. Constraint systems integrate the free coordinate.
-- **Direct manipulation first.** ≥ 1–2 draggable handles inside the scene (`pointerdown` +
-  `setPointerCapture` in 2D; raycast drag-mutex disabling `OrbitControls` while dragging in 3D)
-  with `grab`/`grabbing` cursors and a subtle first-load affordance pulse.
 - **Dual-view coupling & conservation readout.** Synchronize the scene with a live mathematical
   inset (phase portrait, K vs U bars, Bode/spectrum, titration curve) whose tracking dot moves
   during drags; display one conservation/structural invariant in `tabular-nums` (E = K+U,
   ΣF = 0, KCL, ∮E·dA, det A, step counts). Drift → fix the solver, never the readout.
-- **Prediction-first micro-challenge.** One non-blocking 1-line discovery prompt at the top
-  that auto-transitions into an insight confirmation badge when the learner reaches that
-  physical regime (computed threshold, same machinery as regime badges).
-- **Turn-by-Turn Visual-Synced Stepper** (`references/pedagogy-india-cs.md`): numerical
-  problems and multi-stage mechanisms split into 3–5 Turns (`◀ Turn i/N ▶` in the HUD);
-  `state.currentTurn` drives canvas spotlight (active vectors 1.0, context 0.35), equation
-  color-highlighting, and layman+math captions in lockstep — chat turns map 1:1 to canvas turns.
-- **Study Vault Drawer**: a `[Study Vault ✦]` edge tab opening a ≤ 360px drawer with 3 tabs —
-  Mnemonic & Exam Trap (with "Load Trap on Canvas" snapshot button), Symbol-to-Visual Decoder,
-  and 3-Question Active Recall that runs the sim to prove each answer. Closed by default;
-  canvas stays ≥ 82% open.
+- **Direct manipulation first — bespoke control surfaces.** ≥ 1–2 draggable scene handles
+  (2D `setPointerCapture`; 3D raycast + `controls.enabled = false` mutex), `grab`/`grabbing`
+  cursors, first-load affordance pulse. **Controls must belong physically to the concept —
+  never a copy-pasted dock:** Bret Victor inline scrubbers in prose/equations, on-canvas vector
+  gizmos & dials, live matrix/weight cells, oscilloscope knobs, tile painters, 3D raycast
+  handles. Raw unstyled `input[type=range]` is banned; when a slider is the *right* instrument,
+  style it with the Tactile Kit and place it where the concept lives.
+- **Context-triggered pedagogy (zero forced chrome).** Exam framing — persona pills, exam traps,
+  mnemonics, step-by-step problem scaffolds, curriculum badges — appears **only** when the
+  prompt asks for exam prep, problem solving, or derivations. Pure *teach me / visualize /
+  explore* prompts get 100% tactile physical discovery, live invariants, and no academic
+  boilerplate. The Study Vault, level pills, and turns are opt-in tools, not default furniture.
+- **No repeated UI skeletons.** Never copy the same top bar, bottom slider dock, floating HUD,
+  or drawer across labs. Each lab invents its controls from its domain (see beside).
+- **Concept-to-solution under one roof (3 layers).** (A) live apparatus — real solver;
+  (B) live symbolic/numeric derivation strip whose terms are `tabular-nums` and highlight the
+  matching vectors on hover/step; (C) edge-case explorer — 3 What-If regime triggers + critical-
+  threshold callout. Keep all three compact inside the same stage; ≥ 80% interactive canvas.
 - **Ghost trails / strobe snapshots.** Fixed wall-time intervals, bounded count, cleared on
   reset and drag-rewrite — spacing *is* velocity, crowding *is* acceleration.
 - **Banned anti-patterns.** No multiple-choice quiz popups, no multi-paragraph textbook essays
@@ -199,7 +205,7 @@ questions get the next experiment.
 | `references/cognitive-load.md` | Section B axes 1, 2, 5 — full protocol, challenge/ghost specs, calibration table |
 | `references/pedagogy-india-cs.md` | Curriculum persona active — NCERT/JEE/NEET/ML-RL/Eng conventions, stepper & vault specs |
 | `references/art-direction-systems.md` | Section B axis 4 — 8 movements, 4 topologies, type & color law, Tactile Instrument Kit, Extra-Mile catalogue |
-| `references/tier1-canvas2d.md` / `tier2-threejs.md` | Tier selected — full runnable skeleton + 4-pass renderer / IBL checklist |
+| `references/tier1-canvas2d.md` / `tier2-threejs.md` / `tier3-r3f.md` | Tier selected — runnable skeleton + 4-pass renderer / IBL / R3F checklist |
 | `references/cad-sculta-bridge.md` | `cad` mode — Sculta CLI/MCP protocol + GPL boundary |
 | `references/domain-grammars.md` | After tier — scene/handles/inset/invariant per subject |
 | `references/gallery-hub.md` | After building — save path + gallery injector |

@@ -31,11 +31,17 @@ jobs:
           cp -r examples/* _pages/examples/
           cp -r visual-labs/* _pages/visual-labs/
           cp -r _brand _pages/_brand
-          # fix relative asset roots: labs reference CDN only, gallery uses ../paths —
-          # rewrite ../examples & ../visual-labs to ./examples & ./visual-labs for pages
-          grep -rl '\.\./examples' _pages/visual-labs 2>/dev/null | xargs -r sed -i 's|\.\./examples|./examples|g' || true
-          grep -rl '\.\./visual-labs' _pages 2>/dev/null | xargs -r sed -i 's|\.\./visual-labs|./visual-labs|g' || true
-          grep -rl '\.\./docs' _pages/visual-labs 2>/dev/null | xargs -r sed -i 's|\.\./docs|./docs|g' || true
+          # docs/index.html is promoted to the site root on Pages: ../examples/x -> examples/x
+          sed -i 's|\.\./examples/|examples/|g' _pages/index.html
+          # visual-labs/ is published one level down, so ../examples mirrors the repo layout.
+          # its screenshot references to docs/ assets become site-root paths
+          sed -i 's|\.\./docs/||g' _pages/visual-labs/index.html
+          # verify staging is self-consistent before upload
+          test -f _pages/index.html
+          test -f _pages/examples/lorentz-cyclotron-3d.html
+          test -f _pages/examples/fourier-epicycles-3d.html
+          test -d _pages/thumbs && test "$(ls _pages/thumbs/*.png | wc -l)" -eq 12
+          test -d _pages/demos && test "$(ls _pages/demos/*.gif | wc -l)" -eq 12
 
       - uses: actions/configure-pages@v5
         with:

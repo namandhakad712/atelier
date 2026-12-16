@@ -3,450 +3,856 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>atelier — Studio-Grade Explorable STEM Labs</title>
-<meta name="description" content="Turn any concept into a zero-build 60fps interactive HTML lab: draggable handles, truthful ODE solvers, live invariants, bespoke art direction.">
+<title>atelier — Instruments for understanding</title>
+<meta name="description" content="atelier turns any STEM concept into a studio-grade interactive lab: 12 gold labs, truthful solvers, bespoke control surfaces, live derivation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --obsidian:#0B0F17; --paper:#F7F6F2; --ink:#141414; --soft:#6B6862;
-    --pos:#E6311D; --neg:#1D4ED8; --law:#0F8A7B; --amber:#F2B705;
-    --mint:#7CE8B5; --ice:#9BD1FF;
-    --ease:spring(1, 80, 12, 4);
+    --ink:#0b1119; --paper:#f2efe7; --paper-dim:#dcd5c5; --amber:#ffb454; --mint:#7ce8b5;
+    --ice:#9bd1ff; --red:#ff6b5b; --muted:#726e63; --line:rgba(11,17,25,.14); --line-d:rgba(255,255,255,.13);
+    --serif:"Instrument Serif",Georgia,serif; --sans:"Space Grotesk","Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",Consolas,monospace;
   }
   *{margin:0;box-sizing:border-box}
   html{scroll-behavior:auto}
-  body{background:var(--paper);color:var(--ink);
-    font-family:"Space Grotesk","Segoe UI",sans-serif;overflow-x:hidden}
-  .mono{font-family:"IBM Plex Mono",Consolas,monospace}
-  section{position:relative}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow-x:hidden;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase}
+  em{font-family:var(--serif);font-style:italic;font-weight:400}
+  ::selection{background:var(--amber);color:#10151c}
 
-  /* ---------- ACT I: hero ---------- */
-  #hero{min-height:100vh;background:var(--obsidian);color:var(--paper);
-    display:flex;flex-direction:column;justify-content:center;padding:8vh 7vw;overflow:hidden}
-  #hero .kicker{color:#6B7A90;letter-spacing:.4em;font-size:13px;margin-bottom:26px}
-  #hero h1{font-size:clamp(64px,11vw,150px);font-weight:700;letter-spacing:-.04em;line-height:.95}
-  #hero h1 .red{color:#FF6B5B}
-  #hero .char{display:inline-block}
-  #hero .sub{font-size:clamp(17px,2vw,23px);color:#AAB6C8;margin:26px 0 34px;max-width:640px}
-  #install{display:inline-flex;align-items:center;gap:12px;background:#161D2B;
-    border:1px solid #2A3850;border-radius:12px;padding:14px 22px;cursor:pointer;
-    font-family:"IBM Plex Mono",monospace;font-size:16px;color:#E8ECF3;position:relative;overflow:hidden}
-  #install .dollar{color:var(--amber)}
-  #install:hover{border-color:#3D5075}
-  #install .copied{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    background:#0F8A78;color:#fff;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s}
-  #install.copied .copied{opacity:1}
-  #heroHint{color:#5E6C82;font-size:13px;margin-top:14px}
-  #heroCanvas{position:absolute;right:4vw;top:50%;transform:translateY(-50%);
-    width:min(34vw,480px);aspect-ratio:1;opacity:.9;pointer-events:none}
-  .scrollcue{position:absolute;bottom:4vh;left:7vw;color:#5E6C82;font-size:12px;letter-spacing:.2em}
-  .scrollcue::after{content:"";display:block;width:1px;height:34px;background:#3D5075;margin-top:10px;
-    animation:cue 1.6s infinite}
-  @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1)}100%{transform:scaleY(0);transform-origin:bottom}}
+  #progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--amber);z-index:120}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:80;display:flex;justify-content:space-between;
+    align-items:center;padding:20px 4vw;mix-blend-mode:difference;color:var(--paper);
+    font-family:var(--mono);font-size:12px;letter-spacing:.06em}
+  .topbar .mark{font-family:var(--serif);font-size:22px;letter-spacing:-.01em}
+  .topbar nav{display:flex;gap:22px}
+  .topbar a:hover{color:var(--amber)}
+  .top-copy{background:none;border:1px solid currentColor;border-radius:999px;padding:6px 14px;cursor:pointer;
+    font-family:var(--mono);font-size:11px;transition:transform .2s}
+  .top-copy:hover{transform:translateY(-1px)}
 
-  /* ---------- ACT II: pinned pipeline story ---------- */
-  #story{background:var(--paper)}
-  #pinStage{height:100vh;overflow:hidden;position:relative}
-  .panel{position:absolute;inset:0;display:flex;align-items:center;
-    padding:0 7vw;gap:6vw;opacity:0;visibility:hidden}
-  .panel .num{font-size:clamp(90px,14vw,190px);font-weight:700;color:transparent;
-    -webkit-text-stroke:2px rgba(20,20,20,0.22);line-height:1}
-  .panel h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.02em;margin-bottom:16px}
-  .panel p{font-size:clamp(15px,1.4vw,19px);color:var(--soft);max-width:520px;line-height:1.65}
-  .panel .tag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:12px;
-    letter-spacing:.12em;border:1.5px solid var(--ink);padding:5px 12px;margin-bottom:18px}
-  .panel[data-i="1"] .tag{color:var(--pos);border-color:var(--pos)}
-  .panel[data-i="2"] .tag{color:var(--neg);border-color:var(--neg)}
-  .panel[data-i="3"] .tag{color:#B8860B;border-color:#B8860B}
-  .panel[data-i="4"] .tag{color:var(--law);border-color:var(--law)}
-  #progress{position:absolute;left:7vw;bottom:7vh;width:200px;height:3px;background:rgba(20,20,20,0.12)}
-  #progress .bar{height:100%;width:0;background:var(--ink)}
+  /* ============ HERO ============ */
+  #hero{position:relative;min-height:100vh;overflow:hidden;background:#05090f;color:var(--paper);
+    display:flex;align-items:center;padding:150px 5vw 110px}
+  #heroCanvas{position:absolute;inset:0;z-index:0;opacity:.96}
+  #heroCanvas canvas{display:block;width:100%;height:100%}
+  #hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(90deg,rgba(5,9,15,.92) 0%,rgba(5,9,15,.65) 34%,rgba(5,9,15,0) 64%),
+      radial-gradient(120% 90% at 50% 100%,rgba(0,0,0,.55),transparent 55%)}
+  .hero-inner{position:relative;z-index:2;max-width:780px}
+  .hero-kicker{display:flex;gap:14px;align-items:center;color:var(--mint);margin-bottom:22px}
+  .hero-kicker i{width:34px;height:1px;background:var(--mint);display:block}
+  #heroTitle{font-family:var(--serif);font-weight:400;font-size:clamp(96px,15vw,214px);
+    line-height:.78;letter-spacing:-.045em;margin-left:-8px;color:var(--paper)}
+  #heroTitle span{color:var(--amber)}
+  .hero-headline{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.5vw,62px);
+    line-height:1.02;letter-spacing:-.02em;margin-top:26px}
+  .line{display:block;overflow:hidden;padding-bottom:4px}
+  .line-inner{display:block}
+  .line-inner em{color:var(--amber)}
+  .hero-sub{margin-top:24px;max-width:520px;font-size:clamp(15px,1.35vw,18px);line-height:1.6;color:#b9c1cf}
+  .hero-sub b{color:var(--paper);font-weight:500}
+  .command{position:relative;display:inline-flex;align-items:center;gap:14px;margin-top:34px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:12px;
+    padding:14px 20px;font-family:var(--mono);font-size:14px;color:var(--paper);cursor:pointer;
+    backdrop-filter:blur(14px);transition:border-color .25s,transform .25s cubic-bezier(.22,1,.36,1)}
+  .command:hover{border-color:var(--amber);transform:translateY(-2px)}
+  .command .dollar{color:var(--amber)}
+  .command .tag{font-size:10px;letter-spacing:.14em;color:#9aa7b8;margin-left:10px}
+  .command .copied{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    border-radius:12px;background:var(--mint);color:#081014;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+  .command.copied .copied{opacity:1}
+  .metrics{display:flex;flex-wrap:wrap;gap:34px;margin-top:42px;padding-top:22px;border-top:1px solid var(--line-d)}
+  .metric{display:flex;flex-direction:column;gap:4px}
+  .metric b{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1}
+  .metric span{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8391a5}
+  .hero-foot{position:absolute;z-index:2;right:4vw;bottom:34px;font-family:var(--mono);font-size:11px;
+    color:#8391a5;letter-spacing:.1em;text-align:right;line-height:1.9}
+  .scroll-cue{display:inline-block;width:1px;height:34px;background:linear-gradient(var(--amber),transparent);margin-top:8px;animation:cue 2s infinite}
+  @keyframes cue{0%{transform:scaleY(.2);transform-origin:top}50%{transform:scaleY(1)}100%{transform:scaleY(.2);transform-origin:bottom}}
 
-  /* ---------- ACT III: slop vs atelier drag curtain ---------- */
-  #versus{background:var(--obsidian);color:var(--paper);min-height:100vh;
-    display:flex;flex-direction:column;justify-content:center;padding:10vh 7vw}
-  #versus h2{font-size:clamp(30px,4.4vw,58px);letter-spacing:-.02em;margin-bottom:10px}
-  #versus .sub{color:#6B7A90;margin-bottom:5vh;max-width:620px}
-  #curtain{position:relative;height:min(62vh,540px);border:1px solid #2A3850;
-    border-radius:16px;overflow:hidden;user-select:none;touch-action:none}
-  .half{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-  .half.slop{background:#111418;color:#7A8699;font-family:Arial,Helvetica,sans-serif}
-  .half.slop .fake{border:2px dashed #3A4452;padding:34px 46px;text-align:center;font-size:15px}
-  .half.slop .fake .btn{display:inline-block;margin-top:16px;padding:8px 22px;
-    background:#3B82F6;color:#fff;border-radius:6px;font-size:13px}
-  .half.good{background:var(--paper);color:var(--ink)}
-  .half.good .mini{width:min(560px,72%)}
-  .half .label{position:absolute;top:18px;font-family:"IBM Plex Mono",monospace;
-    font-size:12px;letter-spacing:.14em;padding:6px 12px;border-radius:999px}
-  .half.slop .label{left:18px;background:rgba(230,49,29,0.12);color:#FF8A7A;border:1px solid rgba(230,49,29,0.4)}
-  .half.good .label{right:18px;background:rgba(15,138,120,0.12);color:var(--law);border:1px solid rgba(15,138,120,0.4)}
-  #curtain .good-clip{position:absolute;inset:0;overflow:hidden}
-  #handle{position:absolute;top:0;bottom:0;width:4px;background:var(--amber);cursor:ew-resize;z-index:5}
-  #handle::after{content:"⇔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-    width:46px;height:46px;border-radius:50%;background:var(--amber);color:#141414;
-    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
-  #curtainHint{text-align:center;color:#5E6C82;font-size:13px;margin-top:16px}
+  /* ============ MANIFESTO ============ */
+  #manifesto{background:var(--paper);padding:15vh 5vw 13vh}
+  .manifesto-grid{max-width:1240px;margin:0 auto}
+  #manifesto h2{font-family:var(--serif);font-weight:400;font-size:clamp(42px,6.4vw,96px);line-height:.99;
+    letter-spacing:-.025em;max-width:1120px;margin-top:24px}
+  #manifesto h2 em{color:#8c2d1a}
+  #manifesto h2 s{text-decoration-thickness:1px;text-decoration-color:#c9bfa9}
+  .ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:70px;border-top:1px solid var(--line);padding-top:26px}
+  .ledger .item{border-left:1px solid var(--line);padding-left:18px}
+  .ledger .item:first-child{border-left:none;padding-left:0}
+  .ledger b{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:#8c2d1a}
+  .ledger h3{font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.1;margin:12px 0 10px}
+  .ledger p{font-size:14px;line-height:1.65;color:#625d52;max-width:330px}
 
-  /* ---------- ACT IV: gallery ---------- */
-  #labs{background:var(--paper);padding:12vh 7vw}
-  #labs h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.02em;margin-bottom:8px}
-  #labs .sub{color:var(--soft);margin-bottom:5vh}
-  #filters{display:flex;gap:8px;margin-bottom:26px;flex-wrap:wrap}
-  .f{padding:7px 15px;border-radius:999px;border:1px solid rgba(20,20,20,0.14);
-    background:#fff;font-size:13px;cursor:pointer;font-family:"IBM Plex Mono",monospace}
-  .f.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
-  .card{background:#fff;border:1px solid rgba(20,20,20,0.08);border-radius:16px;overflow:hidden;
-    text-decoration:none;color:inherit;display:block;transition:transform .25s,box-shadow .25s}
-  .card:hover{transform:translateY(-4px);box-shadow:0 16px 40px -12px rgba(20,20,20,0.25)}
-  .card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#EDEBE4}
-  .card .body{padding:16px 18px 18px}
-  .card h3{font-size:16.5px;margin-bottom:6px}
-  .card .meta{display:flex;gap:6px;flex-wrap:wrap}
-  .tag2{font-size:11px;padding:3px 10px;border-radius:999px;background:rgba(29,78,216,0.08);color:var(--neg);
-    font-family:"IBM Plex Mono",monospace}
-  .tag2.t2{background:rgba(15,138,120,0.1);color:var(--law)}
-  .card .launch{margin-top:12px;font-size:13px;font-weight:600;color:var(--neg)}
-  footer{background:var(--obsidian);color:#5E6C82;padding:40px 7vw;font-size:13px;
-    display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
-  footer a{color:#AAB6C8;text-decoration:none}
-  footer a:hover{color:#fff}
+  /* ============ PINNED CHAPTERS ============ */
+  #chapters{position:relative;height:100vh;overflow:hidden;background:#080d14;color:var(--paper)}
+  .chapters-stage{position:absolute;inset:0;overflow:hidden;
+    background:
+      linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 90px,
+      linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/90px 100%,
+      radial-gradient(120% 120% at 78% 20%,rgba(58,104,130,.24),transparent 55%),#080d14}
+  .chapter{position:absolute;inset:0;padding:108px 5vw 64px;display:grid;grid-template-columns:minmax(280px,430px) 1fr;
+    gap:4.5vw;align-items:center;will-change:transform,opacity}
+  .chapter .ch-kicker{color:var(--amber);margin-bottom:16px}
+  .chapter h2{font-family:var(--serif);font-weight:400;font-size:clamp(36px,4.2vw,62px);line-height:1.0;letter-spacing:-.02em}
+  .chapter h2 em{color:var(--mint)}
+  .chapter p.lead{margin-top:20px;font-size:15px;line-height:1.65;color:#a8b4c4;max-width:390px}
+  .chapter .hint{margin-top:26px;font-family:var(--mono);font-size:11px;letter-spacing:.07em;color:#78869b}
+  .chapter .num{position:absolute;right:3vw;bottom:20px;font-family:var(--serif);font-size:180px;
+    line-height:1;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.10);pointer-events:none}
 
+  /* curtain comparison */
+  .curtain{position:relative;height:min(64vh,560px);border:1px solid var(--line-d);border-radius:16px;overflow:hidden;
+    user-select:none;touch-action:none;background:#0c121b;box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
+  .curtain-slop{position:absolute;inset:0;background:#fff;color:#20242b;display:flex;align-items:center;justify-content:center;
+    font-family:Arial,Helvetica,sans-serif}
+  .slop-card{width:min(420px,74%);border:1px dashed #b9c1cc;padding:34px 36px;text-align:center}
+  .slop-card h4{font-family:Arial,sans-serif;font-size:21px;font-weight:700;margin-bottom:4px}
+  .slop-card small{color:#7b8695;font-size:12px}
+  .slop-card svg{display:block;width:100%;height:92px;margin:18px 0}
+  .slop-card input[type=range]{width:100%;accent-color:#3b82f6}
+  .slop-card .fakebtn{display:inline-block;margin-top:18px;background:#3b82f6;color:#fff;font-size:13px;padding:8px 26px;border-radius:4px}
+  .curtain-atelier{position:absolute;inset:0;overflow:hidden;border-left:2px solid var(--amber)}
+  .curtain-atelier .inner{position:absolute;inset:0;width:100vw;max-width:none}
+  .curtain-atelier img{display:block;width:100%;height:100%;object-fit:cover}
+  .curtain .badge{position:absolute;top:16px;z-index:4;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+    padding:6px 12px;border-radius:999px;backdrop-filter:blur(8px)}
+  .curtain .badge.bad{left:16px;background:rgba(255,107,91,.16);color:#a52d1c;border:1px solid rgba(165,45,28,.25)}
+  .curtain .badge.good{right:16px;background:rgba(9,20,15,.75);color:var(--mint);border:1px solid rgba(124,232,181,.35)}
+  .curtain .split{position:absolute;top:0;bottom:0;width:34px;margin-left:-17px;z-index:5;cursor:ew-resize;display:flex;align-items:center;justify-content:center}
+  .curtain .split::before{content:"";position:absolute;top:0;bottom:0;left:16px;width:2px;background:var(--amber)}
+  .curtain .split i{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;
+    background:var(--amber);color:#111;font-style:normal;font-size:15px;font-weight:700;box-shadow:0 0 0 6px rgba(255,180,84,.18)}
+
+  /* chapter 2 layers */
+  .layers{display:flex;flex-direction:column;gap:14px}
+  .layer{display:grid;grid-template-columns:68px 1fr auto;gap:18px;align-items:center;padding:22px 24px;
+    border:1px solid var(--line-d);border-radius:14px;background:rgba(255,255,255,.035);backdrop-filter:blur(8px)}
+  .layer .lnum{font-family:var(--serif);font-size:38px;line-height:1;color:var(--amber)}
+  .layer h3{font-size:17px;font-weight:500;letter-spacing:-.01em;margin-bottom:4px}
+  .layer p{font-size:13px;color:#9ca9ba;line-height:1.5}
+  .layer .glyph{font-family:var(--serif);font-style:italic;font-size:20px;color:var(--mint);white-space:nowrap}
+  .layers .equation{margin-top:4px;padding:16px 24px;border-left:2px solid var(--mint);
+    font-family:var(--mono);font-size:13px;line-height:1.7;color:#cfd9e6;background:rgba(124,232,181,.045)}
+  .layers .equation b{color:var(--mint);font-weight:600}
+
+  /* chapter 3 persona */
+  .persona-wrap{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:26px;align-items:stretch;min-height:0}
+  .persona-pills{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+  .pp{border:1px solid var(--line-d);background:transparent;border-radius:999px;padding:8px 14px;
+    font-family:var(--mono);font-size:11px;color:#c8d2df;cursor:pointer;transition:all .2s}
+  .pp:hover{border-color:var(--mint)}
+  .pp.on{background:var(--mint);color:#07130e;border-color:var(--mint);font-weight:600}
+  .persona-card{border:1px solid var(--line-d);border-radius:14px;padding:20px 22px;background:rgba(255,255,255,.035);
+    font-size:13.5px;line-height:1.65;color:#c1cbda;min-height:150px}
+  .persona-card .pk{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);margin-bottom:10px}
+  .persona-card b{color:var(--paper);font-weight:500}
+  .mini-frame{position:relative;border:1px solid var(--line-d);border-radius:16px;overflow:hidden;background:#0b1119;min-height:56vh}
+  .mini-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b1119}
+  .mini-frame .mini-tag{position:absolute;left:14px;bottom:14px;z-index:2;pointer-events:none;font-family:var(--mono);
+    font-size:10px;letter-spacing:.1em;background:rgba(8,13,20,.82);color:var(--mint);border:1px solid rgba(124,232,181,.3);
+    padding:5px 10px;border-radius:999px;backdrop-filter:blur(8px)}
+  .chapter-rail{position:absolute;left:5vw;right:5vw;bottom:26px;display:flex;gap:18px;align-items:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#6e7d93;z-index:4;pointer-events:none}
+  .chapter-rail i{display:block;height:1px;flex:1;background:linear-gradient(90deg,rgba(255,255,255,.22),transparent)}
+
+  /* ============ LAB EXHIBITION ============ */
+  #labs{background:var(--paper);padding:15vh 5vw 10vh}
+  .labs-head{max-width:1240px;margin:0 auto}
+  .labs-head h2{font-family:var(--serif);font-weight:400;font-size:clamp(46px,6.6vw,104px);line-height:.96;letter-spacing:-.03em;margin-top:22px}
+  .labs-head p{margin-top:20px;max-width:590px;font-size:15.5px;line-height:1.65;color:#625d52}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:44px 0 10px}
+  .filters button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 15px;
+    font-family:var(--mono);font-size:11px;cursor:pointer;color:#3f3a30;transition:all .2s}
+  .filters button:hover{border-color:var(--ink)}
+  .filters button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .lab-grid{max-width:1240px;margin:34px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:52px 28px}
+  .lab{display:flex;flex-direction:column;gap:15px;min-width:0}
+  .lab-media{position:relative;display:block;width:100%;aspect-ratio:16/10;border:0;padding:0;border-radius:16px;
+    overflow:hidden;background:#0b1119;cursor:pointer;text-align:left}
+  .lab-media img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.22,1,.36,1),filter .5s}
+  .lab-media:hover img{transform:scale(1.035)}
+  .lab-media .idx{position:absolute;top:12px;left:14px;font-family:var(--serif);font-size:23px;color:#fff;
+    text-shadow:0 1px 12px rgba(0,0,0,.55);letter-spacing:-.01em}
+  .lab-media .go{position:absolute;right:12px;bottom:12px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+    padding:6px 11px;border-radius:999px;background:rgba(7,12,18,.82);color:var(--mint);border:1px solid rgba(124,232,181,.32);
+    opacity:0;transform:translateY(6px);transition:all .35s cubic-bezier(.22,1,.36,1);backdrop-filter:blur(8px)}
+  .lab-media:hover .go{opacity:1;transform:none}
+  .lab-top{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+  .lab h3{font-size:19px;font-weight:500;letter-spacing:-.015em;line-height:1.25}
+  .lab .stack{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#8c6b3b;white-space:nowrap}
+  .lab p{font-size:13.5px;line-height:1.6;color:#625d52}
+  .lab .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:#4f4a3f}
+  .empty{display:none;padding:40px 0;color:#625d52;font-family:var(--mono);font-size:13px}
+
+  /* ============ MODAL ============ */
+  #labModal{position:fixed;inset:0;z-index:200;background:rgba(5,9,15,.88);backdrop-filter:blur(14px);
+    display:flex;align-items:center;justify-content:center;padding:22px}
+  #labModal[hidden]{display:none}
+  .modal-panel{width:min(1340px,97vw);height:min(900px,94vh);background:#0b1119;border:1px solid rgba(255,255,255,.16);
+    border-radius:18px;display:flex;flex-direction:column;overflow:hidden;color:var(--paper);box-shadow:0 40px 120px -30px #000}
+  .modal-head{display:flex;align-items:center;gap:18px;padding:14px 20px;border-bottom:1px solid var(--line-d)}
+  .modal-head h3{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1}
+  .modal-head .mtags{display:flex;gap:6px;margin-left:8px;flex-wrap:wrap}
+  .modal-head .mtags span{font-family:var(--mono);font-size:9.5px;padding:4px 8px;border:1px solid var(--line-d);border-radius:999px;color:#a8b4c4}
+  .modal-head .spacer{flex:1}
+  .modal-head a{font-family:var(--mono);font-size:11px;color:var(--mint);border:1px solid rgba(124,232,181,.32);border-radius:999px;padding:7px 12px}
+  .modal-head a:hover{background:rgba(124,232,181,.1)}
+  #modalClose{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-d);background:transparent;
+    color:var(--paper);font-size:18px;cursor:pointer;line-height:1}
+  #modalFrame{flex:1;width:100%;border:0;background:#0b1119}
+
+  /* ============ FOOTER ============ */
+  footer{background:#070c12;color:var(--paper);padding:86px 5vw 44px}
+  .foot-in{max-width:1240px;margin:0 auto}
+  footer h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5vw,82px);line-height:1;letter-spacing:-.025em;max-width:900px}
+  footer h2 em{color:var(--amber)}
+  .foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px;margin-top:60px;padding-top:22px;
+    border-top:1px solid var(--line-d);font-family:var(--mono);font-size:11px;color:#8391a5}
+  .foot-row a{color:#cfd9e6}
+  .foot-row a:hover{color:var(--mint)}
+
+  @media (max-width:1020px){
+    .topbar nav{display:none}
+    .chapter{grid-template-columns:1fr;gap:22px;padding:96px 5vw 74px;overflow-y:auto}
+    .chapter h2{font-size:36px}
+    .chapter p.lead{font-size:13px}
+    .curtain{height:42vh}
+    .persona-wrap{grid-template-columns:1fr}
+    .mini-frame{min-height:42vh}
+    .ledger{grid-template-columns:1fr;gap:22px}
+    .ledger .item{border-left:none;padding-left:0;border-top:1px solid var(--line);padding-top:18px}
+    .lab-grid{grid-template-columns:repeat(2,1fr)}
+    .chapter .num{display:none}
+    .chapter-rail{display:none}
+  }
+  @media (max-width:640px){
+    .lab-grid{grid-template-columns:1fr}
+    .metrics{gap:22px}
+    .topbar{padding:16px 5vw}
+  }
   @media (prefers-reduced-motion: reduce){
-    .scrollcue::after{animation:none}
-    *{scroll-behavior:auto!important}
+    .scroll-cue{animation:none}
+    #chapters{height:auto;overflow:visible}
+    .chapters-stage{position:relative;inset:auto;overflow:visible;background:#080d14}
+    .chapter{position:relative;inset:auto;min-height:100vh;opacity:1!important;visibility:visible!important;transform:none!important}
   }
 </style>
 </head>
 <body>
+<div id="progress"></div>
+<header class="topbar">
+  <a class="mark" href="#hero">atelier</a>
+  <nav>
+    <a href="#manifesto">Manifesto</a>
+    <a href="#chapters">Method</a>
+    <a href="#labs">Labs</a>
+    <a href="https://github.com/namandhakad712/atelier" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+  <button class="top-copy" data-copy>copy install</button>
+</header>
 
-<!-- ================= ACT I ================= -->
-<section id="hero">
-  <div class="kicker mono">AGENT SKILL · SKILLS.SH · MIT</div>
-  <h1 id="title">atelier</h1>
-  <p class="sub">Studio-grade <b>explorable STEM labs</b> — direct-manipulation handles, truthful
-  ODE solvers, bespoke art direction — generated by any AI agent, in any harness, as a single
-  zero-build HTML file.</p>
-  <div id="install" class="mono" title="click to copy">
-    <span><span class="dollar">$</span> npx skills add namandhakad712/atelier</span>
-    <span class="copied">copied ✓</span>
-  </div>
-  <div id="heroHint">move your pointer — the hero lab answers</div>
-  <canvas id="heroCanvas"></canvas>
-  <div class="scrollcue mono">SCROLL</div>
-</section>
+<main>
+  <!-- ================= HERO ================= -->
+  <section id="hero">
+    <div id="heroCanvas" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-kicker eyebrow"><i></i>Studio-grade explorable labs · v2.0.3</div>
+      <h1 id="heroTitle">atelier</h1>
+      <h2 class="hero-headline">
+        <span class="line"><span class="line-inner">Understand it</span></span>
+        <span class="line"><span class="line-inner"><em>by touching it.</em></span></span>
+      </h2>
+      <p class="hero-sub">Interactive STEM laboratories with real solvers, draggable physics and live derivation.
+        Twelve flagship labs. <b>Zero build step. Any harness.</b></p>
+      <button class="command" id="installBtn" aria-label="Copy install command">
+        <span><span class="dollar">$</span> npx skills add namandhakad712/atelier</span>
+        <span class="tag">CLICK TO COPY</span>
+        <span class="copied">copied ✓</span>
+      </button>
+      <div class="metrics">
+        <div class="metric"><b>12</b><span>gold labs</span></div>
+        <div class="metric"><b>0 KB</b><span>Canvas runtime</span></div>
+        <div class="metric"><b>60 fps</b><span>iGPU budget</span></div>
+        <div class="metric"><b>3D</b><span>WebGL · IBL · R3F</span></div>
+        <div class="metric"><b>4</b><span>sub-skills</span></div>
+      </div>
+    </div>
+    <div class="hero-foot mono">drag the field — it answers<br><span class="scroll-cue"></span></div>
+  </section>
 
-<!-- ================= ACT II ================= -->
-<section id="story">
-  <div id="pinStage">
-    <div class="panel" data-i="1">
-      <div class="num">1</div>
-      <div>
-        <span class="tag mono">MISCONCEPTION TARGET</span>
-        <h2>Name the mental trap first</h2>
-        <p>Before any pixels: what do learners get wrong — velocity at apex, current "used up",
-        eigenvectors as static lines? The primary draggable handle is designed to break that
-        misconception on the very first drag.</p>
+  <!-- ================= MANIFESTO ================= -->
+  <section id="manifesto">
+    <div class="manifesto-grid">
+      <div class="eyebrow" style="color:#8c2d1a">The diagnosis</div>
+      <h2>Most AI visuals stop at a picture that moves.<br><em>atelier</em> builds instruments you can interrogate.</h2>
+      <div class="ledger">
+        <div class="item reveal">
+          <b>01 — REAL PHYSICS</b>
+          <h3>No decorative <span class="mono" style="font-size:13px">Math.sin(t)</span>.</h3>
+          <p>Semi-implicit Euler or RK4 with clamped deltas. A live conservation readout proves the law every frame — drag the system anywhere and the equations keep up.</p>
+        </div>
+        <div class="item reveal">
+          <b>02 — BESPOKE SURFACES</b>
+          <h3>Controls born from the domain.</h3>
+          <p>Inline scrubbers in prose, raycast handles in 3D, rotary N dials, tile painters, weight cells. No copy-pasted docks, no raw browser sliders, no forced exam chrome.</p>
+        </div>
+        <div class="item reveal">
+          <b>03 — LIVE DERIVATION</b>
+          <h3>Concept to solution, one stage.</h3>
+          <p>Intuition, apparatus and symbolic spine share one screen. Every term in the equation is live — hover or step it and the matching vector lights up on canvas.</p>
+        </div>
       </div>
     </div>
-    <div class="panel" data-i="2">
-      <div class="num">2</div>
-      <div>
-        <span class="tag mono">TRUTHFUL RK4 SOLVER</span>
-        <h2>Real equations, clamped time</h2>
-        <p>One <span class="mono">state</span> object, semi-implicit Euler / RK4 at fixed
-        sub-steps, <span class="mono">dt ≤ 0.05 s</span>. No <span class="mono">Math.sin(t)</span>
-        fakes — drag into any regime and the actual ODE answers. A live conservation readout
-        proves it every frame.</p>
-      </div>
-    </div>
-    <div class="panel" data-i="3">
-      <div class="num">3</div>
-      <div>
-        <span class="tag mono">TACTILE 4-PASS / IBL RENDERING</span>
-        <h2>Craft is mandatory, not hoped for</h2>
-        <p>Canvas labs render in four passes: procedural grain → ghost trails → additive energy
-        glow → shaded bodies with contact shadows. 3D labs get RoomEnvironment IBL, ACES filmic
-        tone mapping, and clearcoat physical materials.</p>
-      </div>
-    </div>
-    <div class="panel" data-i="4">
-      <div class="num">4</div>
-      <div>
-        <span class="tag mono">SWELLER CLUTTER REMOVAL</span>
-        <h2>≥ 82% canvas. ≤ 4 sliders. Labels pinned to geometry.</h2>
-        <p>Spatial contiguity, opacity layering 1.0 / 0.3 / 0.12, a prediction-first challenge
-        that auto-resolves — cognitive load engineering from Sweller &amp; Mayer, checked
-        mechanically by the audit script on every push.</p>
-      </div>
-    </div>
-    <div id="progress"><div class="bar"></div></div>
-  </div>
-</section>
+  </section>
 
-<!-- ================= ACT III ================= -->
-<section id="versus">
-  <h2>Generic AI slop vs. atelier</h2>
-  <p class="sub mono">drag the amber handle →</p>
-  <div id="curtain">
-    <div class="half slop">
-      <div class="fake">
-        <b>Simple Harmonic Motion</b><br>
-        <span style="font-size:12px">y = A·sin(ωt) &nbsp;·&nbsp; slide 1</span><br>
-        <span class="btn">Play ▶</span>
-        <div style="margin-top:18px;font-size:12px;color:#4A5568">static diagram · decorative sine · raw sliders</div>
-      </div>
-      <span class="label">GENERIC AI OUTPUT</span>
-    </div>
-    <div class="good-clip" id="goodClip">
-      <div class="half good">
-        <img class="mini" src="demos/damped-oscillator.gif" alt="atelier damped oscillator lab">
-        <span class="label">ATELIER v2.0.1</span>
-      </div>
-    </div>
-    <div id="handle"></div>
-  </div>
-  <div id="curtainHint" class="mono">real lab on the right —RK4 solver, tactile kit, live invariant E = K + U</div>
-</section>
+  <!-- ================= PINNED CHAPTERS ================= -->
+  <section id="chapters">
+    <div class="chapters-stage" id="chaptersStage">
 
-<!-- ================= ACT IV ================= -->
-<section id="labs">
-  <h2>Play the labs</h2>
-  <p class="sub mono">each card launches the real single-file lab — no install, no build</p>
-  <div id="filters"></div>
-  <div id="grid"></div>
-</section>
+      <!-- Chapter 1 -->
+      <article class="chapter" data-c="1">
+        <div class="ch-copy">
+          <div class="eyebrow ch-kicker">Chapter 01 — The diagnosis</div>
+          <h2>Flat diagrams <em>tell.</em><br>Instruments let you <em>inquire.</em></h2>
+          <p class="lead">The left side is what generic AI ships: a static sine wave in a dashed box, a raw slider and a dead Play button. Drag the amber divider to see what a lab built by atelier feels like.</p>
+          <div class="hint">↔ drag the divider · middle of the specimen</div>
+        </div>
+        <div class="curtain" id="curtain" aria-label="Before and after comparison">
+          <div class="curtain-slop">
+            <div class="slop-card">
+              <h4>Simple Harmonic Motion</h4>
+              <small>y = A · sin(ωt)</small>
+              <svg viewBox="0 0 360 90" aria-hidden="true">
+                <line x1="0" y1="45" x2="360" y2="45" stroke="#c9d3df" stroke-width="1"/>
+                <path d="M0 45 C30 45 36 10 60 10 S90 80 120 80 S150 10 180 10 S210 80 240 80 S270 10 300 10 S330 45 360 45"
+                  fill="none" stroke="#60a5fa" stroke-width="2"/>
+              </svg>
+              <input type="range" value="60" aria-label="Generic slider">
+              <br><span class="fakebtn">▶ Play</span>
+            </div>
+          </div>
+          <div class="curtain-atelier" id="curtainGood">
+            <div class="inner"><img src="demos/damped-oscillator-phase.gif" alt="atelier damped oscillator lab with phase portrait and tactile controls"></div>
+          </div>
+          <span class="badge bad">GENERIC AI OUTPUT</span>
+          <span class="badge good">ATELIER v2.0.3</span>
+          <div class="split" id="curtainHandle" role="slider" aria-label="Comparison split" aria-valuemin="4" aria-valuemax="96" aria-valuenow="52" tabindex="0"><i>↔</i></div>
+        </div>
+        <div class="num">01</div>
+      </article>
+
+      <!-- Chapter 2 -->
+      <article class="chapter" data-c="2">
+        <div class="ch-copy">
+          <div class="eyebrow ch-kicker">Chapter 02 — The method</div>
+          <h2>Intuition.<br>Apparatus.<br><em>Derivation.</em></h2>
+          <p class="lead">Three layers, one stage. The learner never leaves the phenomenon to go find the explanation — the math answers in place, at the exact geometry it describes.</p>
+          <div class="hint">scroll to keep going</div>
+        </div>
+        <div class="layers">
+          <div class="layer reveal"><div class="lnum">01</div>
+            <div><h3>Intuition first</h3><p>A concrete, physical hook — start every concept in plain terms before a single symbol.</p></div>
+            <div class="glyph">“the spring pulls back”</div></div>
+          <div class="layer reveal"><div class="lnum">02</div>
+            <div><h3>Direct-manipulation apparatus</h3><p>Grab the body, the field or the distribution. Real solvers advance under your hand.</p></div>
+            <div class="glyph">drag · cast · solve</div></div>
+          <div class="layer reveal"><div class="lnum">03</div>
+            <div><h3>Live symbolic spine</h3><p>Color-mapped terms update numerically in real time. Hover or step a term — the matching vector answers.</p></div>
+            <div class="glyph">ΣF = m·a</div></div>
+          <div class="equation reveal">m·dv/dt = <b>q(E + v × B)</b> &nbsp;·&nbsp; E = K + U &nbsp;·&nbsp; ∑<sub>k</sub> <b>c<sub>k</sub> e<sup>ikθ</sup></b> &nbsp;·&nbsp; V(s) ← max<sub>a</sub>[R + γV(s′)]</div>
+        </div>
+        <div class="num">02</div>
+      </article>
+
+      <!-- Chapter 3 -->
+      <article class="chapter" data-c="3">
+        <div class="ch-copy">
+          <div class="eyebrow ch-kicker">Chapter 03 — Adaptive depth</div>
+          <h2>One craft.<br><em>Every depth.</em></h2>
+          <p class="lead">The same physical instrument reshapes its language, notation and traps for who is in front of it. Pick a persona — and try the live lab on the right.</p>
+          <div class="persona-pills" id="personaPills">
+            <button class="pp on" data-k="ncert">K-12 / NCERT</button>
+            <button class="pp" data-k="jee">JEE / NEET</button>
+            <button class="pp" data-k="eng">Core Engineering</button>
+            <button class="pp" data-k="csml">CS · ML / RL</button>
+          </div>
+          <div class="persona-card" id="personaCard">
+            <div class="pk" id="pKicker">K-12 / NCERT · PHYSICS</div>
+            <div id="pBody"></div>
+          </div>
+        </div>
+        <div class="mini-frame">
+          <iframe id="miniLab" title="Live atelier lab preview" src="../examples/vsepr-orbital-3d.html" loading="lazy"></iframe>
+          <span class="mini-tag" id="miniTag">LIVE LAB · VSEPR 3D · drag a lobe</span>
+        </div>
+        <div class="num">03</div>
+      </article>
+
+      <div class="chapter-rail"><span>01</span><i></i><span>02</span><i></i><span>03</span></div>
+    </div>
+  </section>
+
+  <!-- ================= EXHIBITION ================= -->
+  <section id="labs">
+    <div class="labs-head">
+      <div class="eyebrow" style="color:#8c6d3b">The exhibition · 12 instruments</div>
+      <h2>Twelve labs.<br><em>Zero templates.</em></h2>
+      <p>Each one a distinct aesthetic movement, a bespoke control surface and a real solver. Hover a preview to watch it move; click to open the live lab fullscreen.</p>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="lab-grid" id="labGrid"></div>
+    <div class="empty" id="labEmpty">No labs in this category yet.</div>
+  </section>
+</main>
 
 <footer>
-  <div>atelier — studio-grade explorable STEM labs · MIT</div>
-  <div>
-    <a href="https://github.com/namandhakad712/atelier">GitHub</a> ·
-    <a href="https://github.com/namandhakad712/atelier/releases">Releases</a> ·
-    <a href="https://skills.sh">skills.sh</a>
+  <div class="foot-in">
+    <div class="eyebrow" style="color:var(--mint)">atelier · v2.0.3 · MIT</div>
+    <h2>Build the thing that lets them <em>feel</em> the equation.</h2>
+    <div class="foot-row">
+      <div>npx skills add <b>namandhakad712/atelier</b></div>
+      <div><a href="https://github.com/namandhakad712/atelier">GitHub ↗</a> &nbsp;·&nbsp; <a href="https://github.com/namandhakad712/atelier/releases">Releases ↗</a> &nbsp;·&nbsp; <a href="https://skills.sh">skills.sh ↗</a></div>
+    </div>
   </div>
 </footer>
 
+<div id="labModal" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">Lab</h3>
+      <div class="mtags" id="modalTags"></div>
+      <div class="spacer"></div>
+      <a id="modalOpen" href="#" target="_blank" rel="noopener">Open standalone ↗</a>
+      <button id="modalClose" aria-label="Close lab">×</button>
+    </div>
+    <iframe id="modalFrame" title="Live lab"></iframe>
+  </div>
+</div>
+
 <script type="importmap">
-{ "imports": { "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
-               "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js" } }
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+  "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js"
+} }
 </script>
 <script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
 
-/* ---- Act I: staggered character reveal + copy pill + pointer-reactive hero lab ---- */
-const title = document.getElementById("title");
-title.innerHTML = title.textContent.split("").map(c =>
-  `<span class="char">${c}</span>`).join("");
-if (!reduced) gsap.from("#hero .char", { yPercent: 110, opacity: 0, stagger: 0.045,
-  duration: 0.9, ease: "expo.out", delay: 0.2 });
-gsap.from("#hero .sub, #install, #heroHint", { y: 24, opacity: 0, duration: 0.8,
-  stagger: 0.12, ease: "power3.out", delay: reduced ? 0 : 0.9 });
+/* ================= COPY INSTALL ================= */
+const CMD = "npx skills add namandhakad712/atelier";
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (_) {
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove(); return ok;
+  }
+}
+function bindCopy(btn){
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    await copyText(CMD);
+    btn.classList.add("copied");
+    const old = btn.dataset.label || btn.textContent;
+    if (btn.classList.contains("top-copy")){ btn.textContent = "copied ✓"; setTimeout(() => btn.textContent = "copy install", 1300); }
+    else setTimeout(() => btn.classList.remove("copied"), 1300);
+  });
+}
+bindCopy($("installBtn"));
+bindCopy(document.querySelector("[data-copy]"));
 
-document.getElementById("install").addEventListener("click", async function () {
-  await navigator.clipboard.writeText("npx skills add namandhakad712/atelier").catch(() => {});
-  this.classList.add("copied");
-  setTimeout(() => this.classList.remove("copied"), 1400);
-});
+/* ================= PROGRESS + SCROLL DEPTH ================= */
+const bar = $("progress");
+let scrollDepth = 0;
+function onScroll(){
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const p = max > 0 ? window.scrollY / max : 0;
+  bar.style.width = (p * 100) + "%";
+  scrollDepth = Math.min(1, window.scrollY / innerHeight);
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
 
-/* hero lab: two-slit wave interference responding to the pointer */
-const hc = document.getElementById("heroCanvas"), hctx = hc.getContext("2d");
-let px = 0.5, py = 0.5;
-addEventListener("pointermove", e => {
-  const r = hc.getBoundingClientRect();
-  px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-  py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-});
-function heroFrame(t){
-  hc.width = hc.clientWidth * 2; hc.height = hc.clientHeight * 2;
-  const W = hc.width, H = hc.height;
-  hctx.fillStyle = "#0B0F17"; hctx.fillRect(0, 0, W, H);
-  const s1 = { x: W * (0.3 + px * 0.25), y: H * 0.42 };
-  const s2 = { x: W * (0.3 + px * 0.25), y: H * 0.62 };
-  const img = hctx.createImageData(W, H);
-  for (let y = 0; y < H; y += 2){
-    for (let x = 0; x < W; x += 2){
-      const d1 = Math.hypot(x - s1.x, y - s1.y), d2 = Math.hypot(x - s2.x, y - s2.y);
-      const v = Math.sin(d1 / 22 - t / 480) + Math.sin(d2 / 22 - t / 480);
-      const i = (y * W + x) * 4;
-      img.data[i] = 124 + v * 40; img.data[i+1] = 232 + v * 10; img.data[i+2] = 181 + v * 60;
-      img.data[i+3] = Math.abs(v) * 46;
+/* ================= HERO — LIVE THREE.JS FIELD ================= */
+(function initHero(){
+  const el = $("heroCanvas");
+  if (!el) return;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  } catch (e) { return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const setSize = () => {
+    renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false);
+    renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%";
+  };
+  setSize();
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  el.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05090f);
+  scene.fog = new THREE.Fog(0x05090f, 11, 24);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  try { scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; } catch (_) {}
+  pmrem.dispose();
+
+  const camera = new THREE.PerspectiveCamera(38, (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight), 0.1, 100);
+  camera.position.set(0.7, 4.9, 7.4);
+  camera.lookAt(1.2, 0.0, 0);
+
+  scene.add(new THREE.HemisphereLight(0xa8c8ff, 0x0a1018, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(4, 7, 3); scene.add(key);
+  const p1 = new THREE.PointLight(0x7ce8b5, 26, 12); p1.position.set(-3.2, 1.8, -1); scene.add(p1);
+  const p2 = new THREE.PointLight(0xffb454, 20, 11); p2.position.set(4.0, 1.2, 2.2); scene.add(p2);
+
+  /* undulating wave-interference surface */
+  const SEG = 68, SIZE = 10.2;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  const baseX = new Float32Array(geo.attributes.position.count);
+  const baseZ = new Float32Array(geo.attributes.position.count);
+  for (let i = 0; i < geo.attributes.position.count; i++){
+    baseX[i] = geo.attributes.position.getX(i);
+    baseZ[i] = geo.attributes.position.getZ(i);
+  }
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x0d3446, metalness: 0.38, roughness: 0.2,
+    clearcoat: 1.0, clearcoatRoughness: 0.12,
+    emissive: 0x0a3036, emissiveIntensity: 0.55, side: THREE.DoubleSide, flatShading: false,
+  });
+  const surface = new THREE.Mesh(geo, mat);
+  const group = new THREE.Group();
+  group.position.set(1.5, -0.55, 0);
+  group.add(surface);
+  const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x7ce8b5, wireframe: true, transparent: true, opacity: 0.075 }));
+  surface.add(wire);
+  scene.add(group);
+
+  /* two orbiting field sources */
+  const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 14),
+    new THREE.MeshPhysicalMaterial({ color: 0x7ce8b5, emissive: 0x7ce8b5, emissiveIntensity: 2.8, roughness: 0.2 }));
+  const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14),
+    new THREE.MeshPhysicalMaterial({ color: 0xffb454, emissive: 0xffb454, emissiveIntensity: 2.4, roughness: 0.2 }));
+  group.add(s1, s2);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.008, 8, 120),
+    new THREE.MeshBasicMaterial({ color: 0x9bd1ff, transparent: true, opacity: 0.32 }));
+  ring.rotation.x = Math.PI / 2; group.add(ring);
+
+  /* dust particles for depth */
+  const dustGeo = new THREE.BufferGeometry();
+  const dustN = 240, dust = new Float32Array(dustN * 3);
+  for (let i = 0; i < dustN; i++){
+    dust[i * 3] = (Math.random() - 0.5) * 16;
+    dust[i * 3 + 1] = Math.random() * 6 - 0.4;
+    dust[i * 3 + 2] = (Math.random() - 0.5) * 12;
+  }
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(dust, 3));
+  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9bd1ff, size: 0.024, transparent: true, opacity: 0.45 })));
+
+  /* pointer velocity drives field amplitude */
+  let pointerX = 0.5, pointerY = 0.5, targetSX = 0.6, targetSZ = -0.6;
+  let amp = 0.65, targetAmp = 0.65, lastPX = null, lastPY = null, lastMoveT = 0;
+  const hero = $("hero");
+  hero.addEventListener("pointermove", e => {
+    const r = hero.getBoundingClientRect();
+    pointerX = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    pointerY = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    targetSX = (pointerX - 0.5) * 4.6;
+    targetSZ = (pointerY - 0.5) * 4.2;
+    const now = performance.now();
+    if (lastPX !== null && now - lastMoveT < 160){
+      const speed = Math.hypot(e.clientX - lastPX, e.clientY - lastPY) / Math.max(8, now - lastMoveT) * 16;
+      targetAmp = Math.min(1.15, 0.55 + speed * 0.42);
     }
-  }
-  hctx.putImageData(img, 0, 0);
-  [[s1, true], [s2, false]].forEach(([s], i) => {
-    hctx.beginPath(); hctx.arc(s.x, s.y, 7, 0, 7);
-    hctx.fillStyle = i ? "#9BD1FF" : "#7CE8B5"; hctx.fill();
-  });
-  requestAnimationFrame(heroFrame);
-}
-if (!reduced) requestAnimationFrame(heroFrame);
+    lastPX = e.clientX; lastPY = e.clientY; lastMoveT = now;
+  }, { passive: true });
 
-/* ---- Act II: pinned horizontal pipeline ---- */
-if (!reduced){
-  const panels = gsap.utils.toArray(".panel");
-  gsap.set(panels, { autoAlpha: 0 });
-  const tl = gsap.timeline({
-    scrollTrigger: {
-      trigger: "#pinStage", pin: true, scrub: 0.6, end: "+=3200",
-      onUpdate: st => gsap.set("#progress .bar", { width: st.progress * 200 + "px" }),
-    },
-  });
-  panels.forEach((p, i) => {
-    tl.fromTo(p, { autoAlpha: 0, x: 80 }, { autoAlpha: 1, x: 0, duration: 1 })
-      .fromTo(p.querySelector(".num"), { yPercent: 30 }, { yPercent: 0, duration: 1 }, "<")
-      .to(p, { autoAlpha: 0, x: -80, duration: 0.7 }, "+=0.6");
-  });
-  tl.to({}, { duration: 0.4 });   // hold last panel
-} else {
-  gsap.utils.toArray(".panel").forEach(p => gsap.set(p, { autoAlpha: 1, position: "relative",
-    minHeight: "80vh", flexDirection: "column" }));
-}
+  let last = performance.now(), t = 0, sx = targetSX, sz = targetSZ;
+  const posAttr = geo.attributes.position;
+  function animate(now){
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    const speedScale = reduced ? 0.25 : 1;
+    t += dt * speedScale;
+    if (now - lastMoveT > 420) targetAmp = Math.max(0.38, targetAmp - dt * 0.28);
+    amp += (targetAmp - amp) * Math.min(1, dt * 2.4);
+    sx += (targetSX - sx) * Math.min(1, dt * 2.0);
+    sz += (targetSZ - sz) * Math.min(1, dt * 2.0);
 
-/* ---- Act III: draggable comparison curtain ---- */
-(function(){
-  const curtain = document.getElementById("curtain");
-  const clip = document.getElementById("goodClip");
-  const handle = document.getElementById("handle");
-  let dragging = false;
-  function setX(clientX){
-    const r = curtain.getBoundingClientRect();
-    const pct = Math.min(96, Math.max(4, (clientX - r.left) / r.width * 100));
-    clip.style.clipPath = `inset(0 0 0 ${pct}%)`;
-    handle.style.left = pct + "%";
+    /* wave interference + gentle orbital swell */
+    for (let i = 0; i < posAttr.count; i++){
+      const x = baseX[i], z = baseZ[i];
+      const d1 = Math.hypot(x - sx, z - sz), d2 = Math.hypot(x + sx * 0.85, z + sz * 0.8);
+      const w1 = Math.sin(d1 * 2.3 - t * 2.6) / (1 + d1 * 0.42);
+      const w2 = Math.sin(d2 * 2.3 - t * 2.6) / (1 + d2 * 0.42);
+      const swell = Math.sin(Math.hypot(x, z) * 1.15 - t * 1.2) * 0.22;
+      posAttr.setY(i, (w1 + w2 + swell) * amp * 0.62);
+    }
+    posAttr.needsUpdate = true;
+    geo.computeVertexNormals();
+
+    s1.position.set(sx, 0.22 + amp * 0.2, sz);
+    s2.position.set(-sx * 0.85, 0.22 + amp * 0.2, -sz * 0.8);
+    ring.position.y = 0.15; ring.rotation.z = t * 0.06;
+    p1.position.set(sx, 1.4, sz); p2.position.set(-sx, 1.1, -sz);
+
+    /* scroll depth: camera breathes closer and tilts */
+    const depth = scrollDepth;
+    camera.position.y = 4.9 - depth * 1.5;
+    camera.position.z = 7.4 - depth * 2.1;
+    camera.lookAt(1.2, 0.0 + depth * 0.4, 0);
+    if (depth < 1.05 && el.offsetParent !== null) renderer.render(scene, camera);
   }
-  curtain.addEventListener("pointerdown", e => { dragging = true; setX(e.clientX); });
-  addEventListener("pointermove", e => { if (dragging) setX(e.clientX); });
-  addEventListener("pointerup", () => dragging = false);
-  setX(curtain.getBoundingClientRect().left + curtain.getBoundingClientRect().width * 0.5);
-  /* entrance nudge */
-  if (!reduced) gsap.fromTo(handle, { left: "50%" }, { left: "62%", duration: 1.2,
-    ease: "power3.inOut", yoyo: true, repeat: 1 });
+  requestAnimationFrame(animate);
+
+  addEventListener("resize", () => {
+    camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight);
+    camera.updateProjectionMatrix(); setSize();
+  });
 })();
 
-/* ---- Act IV: gallery (10 gold labs) ---- */
-const LABS = [
-  { title: "Projectile on an Inclined Plane", cat: "ncert", tier: 1, img: "example-blueprint-osc.png",
-    href: "../examples/projectile-incline-jee.html", vault: true, turns: 4,
-    concepts: ["JEE", "rotated axes", "α* = 45°−β/2"] },
-  { title: "Refraction, Prism & TIR", cat: "ncert", tier: 1, img: "example-swiss-coulomb.png",
-    href: "../examples/snells-prism-tir-ncert.html", vault: true, turns: 4,
-    concepts: ["Snell's law", "θc", "dispersion"] },
-  { title: "Nernst Electrochemistry", cat: "neet", tier: 1, img: "example-swiss-coulomb.png",
-    href: "../examples/nernst-electrochemistry.html", vault: true, turns: 4,
-    concepts: ["galvanic cell", "E = E° − 0.0591/n·logQ"] },
-  { title: "Cardiac Cycle & Lead-II ECG", cat: "neet", tier: 1, img: "example-blueprint-osc.png",
-    href: "../examples/cardiac-cycle-ecg.html", vault: true, turns: 4,
-    concepts: ["Wiggers", "lub-dub audio", "BPM scrub"] },
-  { title: "Coulomb Field Lab", cat: "ncert", tier: 1, img: "example-swiss-coulomb.png",
-    href: "../examples/coulomb-field-lab.html", vault: true, turns: 4,
-    concepts: ["Gauss's law", "draggable survey sphere"] },
-  { title: "Damped Oscillator — Phase & Sound", cat: "ncert", tier: 1, img: "example-blueprint-osc.png",
-    href: "../examples/damped-oscillator-phase.html", vault: true, turns: 4,
-    concepts: ["ζ regimes", "phase space", "Web Audio"] },
-  { title: "Neural Backpropagation", cat: "csml", tier: 1, img: "example-bauhaus-vsepr.png",
-    href: "../examples/neural-backprop-lab.html", vault: true, turns: 4,
-    concepts: ["chain rule", "vanishing gradients", "real matmuls"] },
-  { title: "RL Gridworld & Bellman", cat: "csml", tier: 1, img: "example-bauhaus-vsepr.png",
-    href: "../examples/rl-gridworld-bellman.html", vault: true, turns: 4,
-    concepts: ["value iteration", "ε-greedy", "γ trap"] },
-  { title: "Beam Bending — SFD & BMD", cat: "eng", tier: 1, img: "example-bauhaus-vsepr.png",
-    href: "../examples/beam-bending-sfd-bmd.html", vault: true, turns: 4,
-    concepts: ["zero-shear M_max", "elastic line", "statics"] },
-  { title: "VSEPR Geometry Workbench", cat: "neet", tier: 2, img: "example-bauhaus-vsepr.png",
-    href: "../examples/vsepr-orbital-3d.html", vault: true, turns: 4,
-    concepts: ["repulsion solver", "IBL studio", "Three.js"] },
-];
-const CATS = [["all", "All (10)"], ["ncert", "NCERT & JEE Physics"], ["neet", "NEET Chem & Bio"],
-              ["csml", "CS · ML & RL"], ["eng", "Core Engineering"]];
-let active = "all";
-function render(){
-  document.getElementById("filters").innerHTML = CATS.map(([k, label]) =>
-    `<button class="f ${k===active?"on":""}" data-s="${k}">${label}</button>`).join("");
-  document.getElementById("grid").innerHTML = LABS
-    .filter(l => active === "all" || l.cat === active)
-    .map(l => `
-      <a class="card" href="${l.href}" target="_blank" rel="noopener">
-        <img src="${l.img}" alt="${l.title}" loading="lazy">
-        <div class="body">
-          <h3>${l.title}</h3>
-          <div class="meta">
-            <span class="tag2 ${l.tier === 2 ? "t2" : ""}">tier ${l.tier}</span>
-            ${l.vault ? `<span class="tag2">✦ vault</span>` : ""}
-            <span class="tag2">◀▶ ${l.turns} turns</span>
-            ${l.concepts.slice(0,2).map(c => `<span class="tag2">${c}</span>`).join("")}
-          </div>
-          <div class="launch">Launch fullscreen lab ↗</div>
-        </div>
-      </a>`).join("");
+/* ================= GSAP HERO INTRO ================= */
+if (!reduced){
+  try {
+    gsap.from(".hero-kicker", { y: 18, autoAlpha: 0, duration: 0.8, ease: "power3.out", delay: 0.15 });
+    gsap.from("#heroTitle", { y: 46, autoAlpha: 0, duration: 1.1, ease: "expo.out", delay: 0.22 });
+    gsap.from(".hero-headline .line-inner", { yPercent: 120, duration: 1.1, stagger: 0.11, ease: "expo.out", delay: 0.42 });
+    gsap.from(".hero-sub, .command, .metrics", { y: 26, autoAlpha: 0, duration: 0.8, stagger: 0.1, ease: "power3.out", delay: 0.78 });
+    gsap.to(".hero-inner", {
+      y: -70, opacity: 0.15, ease: "none",
+      scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: true }
+    });
+  } catch (_) {}
 }
-document.addEventListener("click", e => {
-  const b = e.target.closest(".f");
-  if (b){ active = b.dataset.s; render(); }
-});
-render();
 
-/* ---- Persona Explorer (Who are you?) ---- */
-const PERSONAS = [
-  { k: "ncert", label: "NCERT Class 11–12", tag: "NCERT & JEE Physics",
-    hook: "Gravity splits at the slope: g·sinβ pulls you back, g·cosβ presses you in — 'sine rides the slope'.",
-    turns: "T1 FBD → T2 gravity decomposition → T3 range formula → T4 α* = 45°−β/2 edge case",
-    trap: "Flat-ground 45° optimum fails on inclines." },
-  { k: "jee", label: "JEE Advanced", tag: "NCERT & JEE Physics",
-    hook: "Projectile on an incline couples projectile motion with rotated axes — symmetry shortcuts decide in 20 seconds.",
-    turns: "T1 rotated axes → T2 components → T3 R = 2v₀²sinα·cos(α+β)/g·cos²β → T4 limiting case β→0",
-    trap: "Using v = ωr with degrees, or forgetting rolling constraint a = αR." },
-  { k: "neet", label: "NEET Bio/Chem", tag: "NEET Chem & Bio",
-    hook: "S1 = AV valves slam shut (systole starts), S2 = semilunar snap (ends) — you can HEAR the Wiggers diagram.",
-    turns: "T1 chambers → T2 pressures → T3 ECG waves → T4 sounds & tachycardia",
-    trap: "T wave is ventricular repolarization — atrial repol hides inside QRS." },
-  { k: "csml", label: "CS · ML & RL", tag: "CS · ML & RL",
-    hook: "Every arrow in the network is a real Float32 weight; the amber pulse is the actual chain rule, not a decoration.",
-    turns: "T1 data → T2 forward → T3 backward ∂L/∂w → T4 η divergence & vanishing gradients",
-    trap: "Loss oscillating = η too high (not 'slow learning'). γ=1 with cliffs never converges." },
-  { k: "eng", label: "Core Engineering", tag: "Core Engineering",
-    hook: "Shear tells the story, moment sums the chapters — the yellow flag marks M_max where V crosses zero.",
-    turns: "T1 loads → T2 reactions ΣM/ΣF → T3 SFD walk → T4 BMD + zero-shear peak",
-    trap: "BMD peak is NOT under the biggest load — it's at the zero-shear crossing." },
+/* ================= CHAPTER 1 — DRAGGABLE SPLIT CURTAIN ================= */
+(function initCurtain(){
+  const curtain = $("curtain"), good = $("curtainGood"), handle = $("curtainHandle");
+  if (!curtain) return;
+  let dragging = false;
+  function setSplit(px, updateAria = true){
+    const r = curtain.getBoundingClientRect();
+    const pct = Math.max(4, Math.min(96, (px - r.left) / r.width * 100));
+    good.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    const inner = good.querySelector(".inner");
+    if (inner){ inner.style.width = r.width + "px"; }
+    handle.style.left = pct + "%";
+    if (updateAria) handle.setAttribute("aria-valuenow", Math.round(pct));
+  }
+  function positionFromPct(pct){
+    const r = curtain.getBoundingClientRect();
+    setSplit(r.left + r.width * pct / 100, true);
+  }
+  curtain.addEventListener("pointerdown", e => {
+    if (e.target.closest(".slop-card input")) return;
+    dragging = true;
+    curtain.setPointerCapture(e.pointerId);
+    setSplit(e.clientX);
+  });
+  curtain.addEventListener("pointermove", e => { if (dragging) setSplit(e.clientX); });
+  function up(e){ if (!dragging) return; dragging = false; try { curtain.releasePointerCapture(e.pointerId); } catch (_) {} }
+  curtain.addEventListener("pointerup", up);
+  curtain.addEventListener("pointercancel", up);
+  addEventListener("resize", () => positionFromPct(+handle.getAttribute("aria-valuenow") || 52));
+  handle.addEventListener("keydown", e => {
+    const cur = +handle.getAttribute("aria-valuenow") || 52;
+    if (e.key === "ArrowLeft") { positionFromPct(Math.max(4, cur - 4)); e.preventDefault(); }
+    if (e.key === "ArrowRight") { positionFromPct(Math.min(96, cur + 4)); e.preventDefault(); }
+  });
+  /* defer initial measure until visible */
+  requestAnimationFrame(() => positionFromPct(52));
+  setTimeout(() => positionFromPct(52), 400);
+})();
+
+/* ================= CHAPTER 3 — PERSONA EXPLORER ================= */
+const PERSONAS = {
+  ncert: { kicker: "K-12 / NCERT · PHYSICS", lab: "damped-oscillator-phase", label: "LIVE LAB · DAMPED OSCILLATOR · drag the block",
+    body: `<b>Layman first.</b> A mass on a spring always wants to sit still — pull it and it overshoots, sighs back and settles. That is oscillation.<br><br>
+      <b>What changes here:</b> damping ζ labelled like a school experiment; the challenge pill asks only for the damping where the mass stops crossing zero. No Greek symbols before the picture.`,
+    labSrc: "../examples/damped-oscillator-phase.html" },
+  jee: { kicker: "JEE / NEET · CHEMISTRY", lab: "nernst-electrochemistry", label: "LIVE LAB · NERNST CELL · scrub concentrations",
+    body: `<b>Coupling and conventions.</b> E° = E°cathode − E°anode, always from reduction potentials. Raise [Zn²⁺] and watch E_cell move through Nernst.<br><br>
+      <b>Exam traps surfaced:</b> flipped half-cell notation, forgetting the salt bridge, and why standard E° = 1.10 V is just the log Q = 0 case.`,
+    labSrc: "../examples/nernst-electrochemistry.html" },
+  eng: { kicker: "CORE ENGINEERING · MECHANICS", lab: "beam-bending-sfd-bmd", label: "LIVE LAB · BEAM SFD/BMD · drag the loads",
+    body: `<b>Sign conventions kept honest.</b> Reactions from ΣM = 0 and ΣF = 0; shear steps at point loads; bending moment integrates shear.<br><br>
+      <b>Field intuition:</b> slide a load and watch the yellow M_max flag sit at the zero-shear crossing — not under the largest load. Units live on every readout.`,
+    labSrc: "../examples/beam-bending-sfd-bmd.html" },
+  csml: { kicker: "CS · MACHINE LEARNING", lab: "neural-backprop-lab", label: "LIVE LAB · BACKPROP · train the MLP",
+    body: `<b>Real signals, real gradients.</b> Every node glow is a live activation; amber pulses are actual chain-rule gradients travelling backward through Float32 weights.<br><br>
+      <b>Regime discovery:</b> push η too high and the loss genuinely diverges; choose sigmoid × 3 and per-layer |∂L/∂w| bars show vanishing gradients honestly.`,
+    labSrc: "../examples/neural-backprop-lab.html" },
+};
+let activePersona = "ncert";
+const miniLab = $("miniLab"), miniTag = $("miniTag"), pBody = $("pBody"), pKicker = $("pKicker");
+function setPersona(key){
+  const p = PERSONAS[key]; if (!p) return;
+  activePersona = key;
+  document.querySelectorAll(".pp").forEach(b => b.classList.toggle("on", b.dataset.k === key));
+  pKicker.textContent = p.kicker;
+  pBody.innerHTML = p.body;
+  miniTag.textContent = p.label;
+  miniLab.src = p.labSrc;
+  if (!reduced){
+    try { gsap.fromTo("#personaCard", { y: 10, autoAlpha: 0.4 }, { y: 0, autoAlpha: 1, duration: 0.45, ease: "power2.out" }); } catch (_) {}
+  }
+}
+document.querySelectorAll(".pp").forEach(b => b.addEventListener("click", () => setPersona(b.dataset.k)));
+setPersona("ncert");
+
+/* ================= PINNED CHAPTERS ================= */
+(function initChapters(){
+  const chapters = gsap.utils.toArray(".chapter");
+  if (!chapters.length) return;
+  if (reduced) return;
+  try {
+    /* chapter 1 is visible at pin start; 2 & 3 wait their turn */
+    gsap.set(chapters.slice(1), { autoAlpha: 0, y: 46 });
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: "#chapters", start: "top top", end: "+=3300", pin: true, scrub: 0.7,
+        anticipatePin: 1, invalidateOnRefresh: true,
+      },
+    });
+    chapters.forEach((ch, i) => {
+      tl.to(ch, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power2.out" })
+        .to(ch, { autoAlpha: 0, y: -42, duration: 0.7, ease: "power2.in" }, "+=1.4");
+    });
+  } catch (_) {}
+})();
+
+/* ================= 12-LAB EXHIBITION ================= */
+const LABS = [
+  { slug: "coulomb-field-lab", title: "The Electric Field", cats: ["physics"], stack: "Canvas 2D · KaTeX", tags: ["Gauss's law", "equipotentials", "inline scrubbers"],
+    blurb: "A split reactive essay where charges are draggable and the flux through a survey sphere proves Gauss live." },
+  { slug: "damped-oscillator-phase", title: "Damped Oscillator, Phase & Sound", cats: ["physics", "signals"], stack: "Canvas 2D · Web Audio", tags: ["phase space", "ζ regimes", "sonification"],
+    blurb: "Block, spring and damper with a synchronised phase spiral, decay envelopes and velocity-to-tone audio." },
+  { slug: "projectile-incline-jee", title: "Projectile on an Inclined Plane", cats: ["physics"], stack: "Canvas 2D · RK4", tags: ["rotated axes", "α* = 45° − β/2", "problem-to-solution"],
+    blurb: "Drag the launch vector and the slope; rotated-axis decomposition and the best-angle envelope fall out live." },
+  { slug: "snells-prism-tir-ncert", title: "Refraction, Prism & TIR", cats: ["physics"], stack: "Canvas 2D · additive light", tags: ["Snell's law", "θc", "dispersion"],
+    blurb: "A darkroom optical bench: drag the laser, cross the critical angle, watch the refracted ray vanish." },
+  { slug: "nernst-electrochemistry", title: "Galvanic Cell & Nernst", cats: ["chembio"], stack: "Canvas 2D", tags: ["E = E° − 0.0591/n·logQ", "salt bridge"],
+    blurb: "An archival-plate cell with animated electrons, migrating ions and a live cell potential." },
+  { slug: "cardiac-cycle-ecg", title: "Cardiac Cycle & Lead-II ECG", cats: ["chembio"], stack: "Canvas 2D · Web Audio", tags: ["Wiggers", "P–QRS–T", "S1/S2"],
+    blurb: "Four-chamber valve mechanics synchronised with pressure curves, ECG and a synthesised lub-dub." },
+  { slug: "neural-backprop-lab", title: "Neural Backpropagation", cats: ["csml"], stack: "Canvas 2D · Float32 MLP", tags: ["chain rule", "decision boundary", "vanishing gradients"],
+    blurb: "Real forward passes, real backward gradients — amber pulses carry ∂L/∂w while the loss curve tells the truth." },
+  { slug: "rl-gridworld-bellman", title: "Gridworld & Bellman Value Iteration", cats: ["csml"], stack: "Canvas 2D · MDP", tags: ["V(s) heatmap", "policy arrows", "γ trap"],
+    blurb: "Paint goals, cliffs and walls; sweep Bellman backups and watch value flow until the policy converges." },
+  { slug: "beam-bending-sfd-bmd", title: "Beam Bending — SFD & BMD", cats: ["engineering"], stack: "Canvas 2D · statics", tags: ["zero-shear M_max", "elastic line", "SFD/BMD"],
+    blurb: "Real reactions, piecewise shear and moment diagrams, and a deflection curve computed by double integration." },
+  { slug: "vsepr-orbital-3d", title: "VSEPR Geometry Workbench", cats: ["chembio", "3d"], stack: "Three.js · IBL studio", tags: ["RoomEnvironment", "raycast drag", "repulsion solver"],
+    blurb: "Drag a lobe on a sphere and let constrained repulsion relax the molecule to its ideal geometry." },
+  { slug: "lorentz-cyclotron-3d", title: "Cyclotron · E × B", cats: ["physics", "3d"], stack: "Three.js · Bloom · RK4", tags: ["v × B", "cyclotron radius", "velocity selector"],
+    blurb: "A glowing charged particle spirals through crossed fields. Find the speed where the forces cancel." },
+  { slug: "fourier-epicycles-3d", title: "Fourier Epicycles — 3D Phasors", cats: ["signals", "3d"], stack: "Three.js · DFT · Web Audio", tags: ["draw a loop", "rotary N dial", "spectrum"],
+    blurb: "Draw any closed curve, watch 32 rotating phasors rebuild it, and hear the harmonics." },
 ];
-function renderPersonas(){
-  const el = document.getElementById("personaBody");
-  if (!el) return;
-  const p = PERSONAS.find(x => x.k === personaActive) || PERSONAS[0];
-  el.innerHTML = `
-    <span class="tag2" style="background:rgba(242,183,5,0.12);color:#B8860B">${p.tag}</span>
-    <h3>${p.label}</h3>
-    <p><b>Layman bridge.</b> ${p.hook}</p>
-    <p><b>Turn-by-turn sync.</b> <span class="mono">${p.turns}</span></p>
-    <p><b>Exam trap.</b> <span style="color:#E6311D">${p.trap}</span></p>`;
+const CATS = [["all", "All (12)"], ["physics", "Physics"], ["chembio", "Chemistry & Bio"], ["csml", "CS · ML/RL"],
+              ["engineering", "Engineering"], ["signals", "Math & Signals"], ["3d", "3D / WebGL"]];
+const labGrid = $("labGrid"), filtersEl = $("filters");
+let activeCat = "all";
+const labBySlug = Object.fromEntries(LABS.map(l => [l.slug, l]));
+
+function labCard(l, i){
+  const num = String(i + 1).padStart(2, "0");
+  return `<article class="lab" data-cats="${l.cats.join(" ")}">
+    <button class="lab-media" data-open="${l.slug}" aria-label="Open ${l.title}">
+      <img src="thumbs/${l.slug}.png" data-gif="demos/${l.slug}.gif" data-poster="thumbs/${l.slug}.png" alt="${l.title} — poster" loading="lazy">
+      <span class="idx">${num}</span>
+      <span class="go">LAUNCH LIVE LAB ↗</span>
+    </button>
+    <div class="lab-top"><h3>${l.title}</h3><span class="stack">${l.stack}</span></div>
+    <p>${l.blurb}</p>
+    <div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+  </article>`;
 }
-let personaActive = "ncert";
+function renderFilters(){
+  filtersEl.innerHTML = CATS.map(([k, label]) =>
+    `<button class="${k === activeCat ? "on" : ""}" data-cat="${k}" aria-pressed="${k === activeCat}">${label}</button>`).join("");
+}
+function applyFilter(){
+  let shown = 0;
+  document.querySelectorAll(".lab").forEach(el => {
+    const show = activeCat === "all" || el.dataset.cats.split(" ").includes(activeCat);
+    el.style.display = show ? "" : "none";
+    if (show) shown++;
+  });
+  $("labEmpty").style.display = shown ? "none" : "block";
+}
+function buildLabs(){
+  labGrid.innerHTML = LABS.map(labCard).join("");
+  renderFilters();
+  filtersEl.addEventListener("click", e => {
+    const b = e.target.closest("button[data-cat]");
+    if (!b) return;
+    activeCat = b.dataset.cat; renderFilters(); applyFilter();
+  });
+  /* hover: poster → real GIF recording */
+  document.querySelectorAll(".lab-media img").forEach(img => {
+    const card = img.closest(".lab-media");
+    const showGif = () => { const g = img.dataset.gif; if (g && img.getAttribute("src") !== g) img.src = g; };
+    const showPoster = () => { const p = img.dataset.poster; if (p && img.getAttribute("src") !== p) img.src = p; };
+    card.addEventListener("pointerenter", showGif);
+    card.addEventListener("pointerleave", showPoster);
+    card.addEventListener("focus", showGif, true);
+    card.addEventListener("blur", showPoster, true);
+  });
+  applyFilter();
+}
+buildLabs();
+
+/* ================= LAB MODAL ================= */
+const modal = $("labModal"), modalFrame = $("modalFrame"), modalTitle = $("modalTitle"),
+  modalTags = $("modalTags"), modalOpen = $("modalOpen"), modalClose = $("modalClose");
+function openLab(slug){
+  const l = labBySlug[slug]; if (!l) return;
+  modalTitle.textContent = l.title;
+  modalTags.innerHTML = [`<span>${l.stack}</span>`].concat(l.tags.map(t => `<span>${t}</span>`)).join("");
+  modalOpen.href = `../examples/${slug}.html`;
+  modalFrame.src = `../examples/${slug}.html`;
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+  modalClose.focus();
+}
+function closeLab(){
+  modal.hidden = true;
+  modalFrame.src = "about:blank";
+  document.body.style.overflow = "";
+}
 document.addEventListener("click", e => {
-  const b = e.target.closest(".pp");
-  if (b){ personaActive = b.dataset.k;
-    document.querySelectorAll(".pp").forEach(x => x.classList.toggle("on", x === b));
-    renderPersonas(); }
+  const btn = e.target.closest("[data-open]");
+  if (btn){ openLab(btn.dataset.open); }
 });
-/* inject persona section before Act III if hero exists */
-const versus = document.getElementById("versus");
-if (versus){
-  const sec = document.createElement("section");
-  sec.id = "persona"; sec.style.cssText = "background:#F7F6F2;padding:12vh 7vw";
-  sec.innerHTML = `
-    <h2 style="font-size:clamp(30px,4vw,52px);letter-spacing:-0.02em;margin-bottom:8px">Who are you?</h2>
-    <p class="mono" style="color:#6B6862;margin-bottom:5vh">every persona reshapes intuition, turns & traps — same lab, different mentor</p>
-    <div id="personaPills" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px">
-      ${PERSONAS.map((p,i) => `<button class="pill pp ${i===0?"on":""}" data-k="${p.k}" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:9px 16px">${p.label}</button>`).join("")}
-    </div>
-    <div id="personaBody" class="glass" style="padding:26px 30px;max-width:720px;font-size:14.5px;line-height:1.7"></div>`;
-  versus.parentElement.insertBefore(sec, versus);
-  renderPersonas();
-}
+modalClose.addEventListener("click", closeLab);
+modal.addEventListener("click", e => { if (e.target === modal) closeLab(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) closeLab(); });
+
+/* refresh GSAP measurements once fonts are ready */
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { ScrollTrigger.refresh(); } catch (_) {} });
+addEventListener("load", () => { try { ScrollTrigger.refresh(); } catch (_) {} });
 </script>
 </body>
 </html>

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fourier Epicycles — 3D Phasor Studio | atelier</title>
+<!-- Art Direction: Swiss Editorial × Darkroom (warm paper HUD accents over deep navy Three.js stage).
+     Real discrete Fourier transform (M=128), draw-your-own closed curve, rotary N knob,
+     2D spectrum canvas, additive glowing tip trail, Web Audio PeriodicWave sonification. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1018; --ink:#EDEFF2; --soft:#8A97A8; --mint:#7CE8B5; --ice:#9BD1FF;
+    --amber:#FFB454; --paper:#F7F6F2; --line:rgba(255,255,255,0.12);
+    --font-d:"Space Grotesk","Segoe UI",sans-serif; --font-m:"IBM Plex Mono",Consolas,monospace;
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:var(--font-d);background:var(--bg);color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums;font-family:var(--font-m)}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  #stage canvas:active{cursor:grabbing}
+  .glass{background:rgba(255,255,255,0.055);backdrop-filter:blur(16px) saturate(160%);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 12px 32px -8px rgba(0,0,0,0.6)}
+  #hud{position:fixed;top:16px;left:16px;width:252px;padding:12px 14px;font-size:12px}
+  #hud h1{font-size:15px;font-weight:700;color:var(--mint);margin-bottom:1px}
+  #hud .sub{color:var(--soft);font-size:10.5px;font-family:var(--font-m);margin-bottom:8px}
+  .ctl{display:flex;align-items:center;gap:7px;margin:6px 0}
+  .ctl label{width:56px;color:var(--soft);font-size:10.5px;font-family:var(--font-m)}
+  .ctl .val{width:46px;text-align:right;font:600 11px var(--font-m);font-variant-numeric:tabular-nums}
+  input[type="range"]{-webkit-appearance:none;appearance:none;flex:1;height:20px;background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--mint) var(--pct,50%),rgba(255,255,255,0.14) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.5)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;
+    border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 18%,#18222b 60%);
+    border:1.5px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,0.6),inset 0 1px 1px rgba(255,255,255,0.2)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(255,255,255,0.14)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--mint)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#18222b;border:1.5px solid var(--ink)}
+  .pills{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:rgba(255,255,255,0.03);border-radius:999px;
+    padding:4px 10px;font:600 10.5px var(--font-m);cursor:pointer;color:var(--ink);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  .pill:hover{transform:translateY(-1px);border-color:var(--mint)}
+  .pill.on{background:var(--mint);color:#081014;border-color:var(--mint)}
+  #challenge{position:fixed;top:16px;left:50%;transform:translateX(-50%);max-width:46%;padding:6px 16px;
+    border-radius:999px;font-size:12px;text-align:center;background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(16px);border:1px solid rgba(124,232,181,0.35);color:var(--mint);transition:all .3s}
+  #challenge.done{border-color:rgba(255,180,84,0.5);color:var(--amber)}
+  #regime{position:fixed;top:56px;right:16px;padding:5px 12px;border-radius:999px;font:600 11.5px var(--font-m);
+    color:var(--amber);border:1px solid rgba(255,180,84,0.4);opacity:0;transition:opacity .3s;pointer-events:none}
+  #readout{position:fixed;right:16px;top:98px;width:224px;padding:10px 14px;font:600 11.5px var(--font-m);
+    font-variant-numeric:tabular-nums;line-height:1.8;color:var(--ink)}
+  #readout b{color:var(--mint);font-weight:600}
+  #panelWrap{position:fixed;left:16px;bottom:16px;width:356px;height:246px;padding:0;overflow:hidden}
+  #panel{display:block;width:100%;height:100%;touch-action:none;cursor:default}
+  #exportBtn{position:fixed;top:16px;right:16px}
+  #eq{position:fixed;left:386px;bottom:16px;padding:7px 14px;
+    font:600 12px var(--font-m);color:var(--soft);white-space:nowrap}
+  #eq i{color:var(--mint);font-style:normal}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="challenge">Challenge · switch to Square and raise N until the corners stop ringing</div>
+<button id="exportBtn" class="pill">⤓ Export card</button>
+<div id="regime"></div>
+<div id="hud" class="glass">
+  <h1>Fourier Epicycles</h1>
+  <div class="sub">DFT M=128 · 3D phasors · Web Audio</div>
+  <div class="pills">
+    <div class="pill" data-p="square">Square</div>
+    <div class="pill" data-p="saw">Saw</div>
+    <div class="pill" data-p="triangle">Triangle</div>
+    <div class="pill" data-p="heart">Heart</div>
+  </div>
+  <div class="ctl"><label>speed</label><input id="sSpd" type="range" min="5" max="25" step="1" value="12"><span class="val" id="vSpd">1.20</span></div>
+  <div class="pills">
+    <div class="pill" id="soundBtn">♪ Sound</div>
+    <div class="pill" id="drawBtn">✎ Draw loop</div>
+    <div class="pill" id="play">⏸ Pause</div>
+  </div>
+</div>
+<div id="readout" class="glass">
+  N harmonics <b id="rN">—</b><br>
+  dominant k <b id="rK">—</b><br>
+  |c_k| <b id="rC">—</b>
+</div>
+<div id="panelWrap" class="glass"><canvas id="panel"></canvas></div>
+<div id="eq" class="glass">z(θ) = Σ <i>c_k · e^{i k θ}</i> · drag the knob to set N</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+/* ================= FOURIER MATH (real DFT) ================= */
+const M = 128, KMAX = 40;
+function dft(pts){
+  // pts: [{x,y}] M points around a closed loop → coefficients for k=-KMAX..KMAX
+  let cx = 0, cy = 0;
+  for (const p of pts){ cx += p.x; cy += p.y; }
+  cx /= M; cy /= M;
+  let maxR = 1e-9;
+  for (const p of pts) maxR = Math.max(maxR, Math.hypot(p.x - cx, p.y - cy));
+  const z = pts.map(p => ({ x: (p.x - cx) / maxR, y: (p.y - cy) / maxR }));
+  const out = [];
+  for (let k = -KMAX; k <= KMAX; k++){
+    let re = 0, im = 0;
+    for (let j = 0; j < M; j++){
+      const th = 2 * Math.PI * j / M;
+      const c = Math.cos(-k * th), s = Math.sin(-k * th);
+      re += z[j].x * c - z[j].y * s;
+      im += z[j].x * s + z[j].y * c;
+    }
+    re /= M; im /= M;
+    out.push({ k, re, im, mag: Math.hypot(re, im) });
+  }
+  return out.sort((a, b) => b.mag - a.mag);
+}
+function sampleLoop(fn, N = M){
+  const pts = [];
+  for (let j = 0; j < N; j++){
+    const t = 2 * Math.PI * j / N;
+    pts.push(fn(t));
+  }
+  return pts;
+}
+const PRESETS = {
+  square: () => sampleLoop(t => ({ x: Math.sign(Math.sin(t)) || 1, y: Math.sign(Math.cos(t)) || 1 })),
+  saw: () => sampleLoop(t => {
+    let s = 0;
+    for (let k = 1; k <= 24; k++) s += Math.pow(-1, k + 1) * Math.sin(k * t) / k;
+    return { x: Math.sin(t), y: s * 2 / Math.PI };
+  }),
+  triangle: () => sampleLoop(t => {
+    let s = 0;
+    for (let k = 1; k <= 15; k += 2) s += Math.pow(-1, (k - 1) / 2) * Math.sin(k * t) / (k * k);
+    return { x: Math.sin(t), y: s * 8 / (Math.PI * Math.PI) };
+  }),
+  heart: () => sampleLoop(t => ({
+    x: 16 * Math.pow(Math.sin(t), 3) / 17,
+    y: (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17,
+  })),
+};
+function resampleClosed(pts, n = M){
+  // cumulative chord length, resample uniformly, close the loop
+  if (pts.length < 3) return null;
+  const p = pts.concat([pts[0]]);
+  const lens = [0];
+  for (let i = 1; i < p.length; i++) lens.push(lens[i-1] + Math.hypot(p[i].x - p[i-1].x, p[i].y - p[i-1].y));
+  const total = lens[lens.length - 1];
+  if (total < 1e-6) return null;
+  const out = [];
+  let seg = 0;
+  for (let j = 0; j < n; j++){
+    const target = total * j / n;
+    while (seg < lens.length - 2 && lens[seg + 1] < target) seg++;
+    const f = (target - lens[seg]) / Math.max(1e-9, lens[seg + 1] - lens[seg]);
+    out.push({ x: p[seg].x + (p[seg + 1].x - p[seg].x) * f,
+               y: p[seg].y + (p[seg + 1].y - p[seg].y) * f });
+  }
+  return out;
+}
+
+/* ================= STATE ================= */
+const state = {
+  preset: "square", coeffs: [], N: 8, theta: 0, speed: 1.2,
+  running: true, drawingMode: false, soundOn: false,
+  challengeDone: false, regimeText: "", source: "square",
+};
+function setCurve(name){
+  state.preset = name;
+  state.coeffs = dft(PRESETS[name]());
+  state.theta = 0; state.source = name;
+}
+
+/* ================= THREE SCENE ================= */
+const stageEl = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+stageEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1018);
+scene.fog = new THREE.Fog(0x0b1018, 16, 36);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 120);
+camera.position.set(0, 1.4, 7.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.4, 0);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 3.2; controls.maxDistance = 14;
+
+scene.add(new THREE.HemisphereLight(0xbfd6ff, 0x0a1018, 0.45));
+const keyL = new THREE.DirectionalLight(0xffffff, 1.9); keyL.position.set(4, 6, 6); scene.add(keyL);
+const rimL = new THREE.PointLight(0x7CE8B5, 14, 14); rimL.position.set(-4, 2, 2); scene.add(rimL);
+
+/* epicycle device: center at (0,1.5,0), plane XY, scale S */
+const CX = 0, CY = 1.5, S = 1.55;
+const jointMat = new THREE.MeshPhysicalMaterial({ color: 0x2e5b4d, emissive: 0x2a7d60, emissiveIntensity: 1.1, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+const jointGeo = new THREE.SphereGeometry(0.045, 16, 12);
+const jointPool = [], armPool = [], ringPool = [];
+for (let i = 0; i <= KMAX * 2 + 2; i++){
+  const j = new THREE.Mesh(jointGeo, jointMat); j.visible = false; scene.add(j); jointPool.push(j);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9BD1FF, transparent: true, opacity: 0.55 }));
+  l.visible = false; scene.add(l); armPool.push(l);
+  const rg = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 64 }, (_, q) => {
+    const a = q / 64 * Math.PI * 2; return new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+  }));
+  const rl = new THREE.LineLoop(rg, new THREE.LineBasicMaterial({ color: 0x7CE8B5, transparent: true, opacity: 0.26 }));
+  rl.visible = false; scene.add(rl); ringPool.push(rl);
+}
+/* glowing tip */
+const tipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14),
+  new THREE.MeshPhysicalMaterial({ color: 0x0e2c24, emissive: 0xFFB454, emissiveIntensity: 2.8, roughness: 0.2, clearcoat: 0.9 }));
+scene.add(tipMesh);
+const tipLight = new THREE.PointLight(0xFFB454, 3, 2.2); tipMesh.add(tipLight);
+
+/* tip trail line */
+const MAXTRAIL = 2200;
+const trailGeo = new THREE.BufferGeometry();
+const trailPos = new Float32Array(MAXTRAIL * 3);
+trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xFFB454, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(trailLine);
+let trailCount = 0;
+function pushTrail(x, y){
+  if (trailCount >= MAXTRAIL){
+    trailPos.copyWithin(0, 3, MAXTRAIL * 3 - 3); trailCount = MAXTRAIL - 1;
+  }
+  const i = trailCount * 3;
+  trailPos[i] = x; trailPos[i + 1] = y; trailPos[i + 2] = 0.01;
+  trailCount++;
+  trailGeo.setDrawRange(0, trailCount);
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.computeBoundingSphere();
+}
+setCurve("square");
+
+/* composite bloom */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.65, 0.5, 0.78);
+composer.addPass(bloomPass);
+
+/* ================= EPICYCLE UPDATE ================= */
+function updateEpicycles(){
+  const N = Math.min(state.N, state.coeffs.length);
+  let px = 0, py = 0;
+  for (let i = 0; i < N; i++){
+    const c = state.coeffs[i];
+    const ang = c.k * state.theta;
+    const vx = c.re * Math.cos(ang) - c.im * Math.sin(ang);
+    const vy = c.re * Math.sin(ang) + c.im * Math.cos(ang);
+    const nx = px + vx, ny = py + vy;
+    // arm line (world coords)
+    const arm = armPool[i];
+    arm.visible = true;
+    const pa = arm.geometry.attributes.position.array;
+    pa[0] = CX + px * S; pa[1] = CY + py * S; pa[2] = 0.02;
+    pa[3] = CX + nx * S; pa[4] = CY + ny * S; pa[5] = 0.02;
+    arm.geometry.attributes.position.needsUpdate = true;
+    // joint
+    const j = jointPool[i]; j.visible = true; j.position.set(CX + px * S, CY + py * S, 0.025);
+    // circle ring at joint radius |c|
+    const r = ringPool[i]; r.visible = true;
+    r.position.set(CX + px * S, CY + py * S, 0.0);
+    r.scale.set(c.mag * S, c.mag * S, 1);
+    px = nx; py = ny;
+  }
+  for (let i = N; i < armPool.length; i++){
+    armPool[i].visible = false; jointPool[i].visible = false; ringPool[i].visible = false;
+  }
+  const tx = CX + px * S, ty = CY + py * S;
+  tipMesh.position.set(tx, ty, 0.035);
+  jointPool[N].visible = true; jointPool[N].position.set(tx, ty, 0.03);
+  pushTrail(tx, ty);
+  return { px, py };
+}
+
+/* ================= 2D PANEL (spectrum + rotary knob + draw pad) ================= */
+const panel = document.getElementById("panel"), pctx = panel.getContext("2d");
+let PW = 356, PH = 246;
+function sizePanel(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  PW = panel.clientWidth || 356; PH = panel.clientHeight || 246;
+  panel.width = PW * dpr; panel.height = PH * dpr;
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+sizePanel();
+const knob = { x: PW - 40, y: 42, r: 24 };
+let draggingKnob = false, knobStart = { y: 0, N: 8 };
+let sketchPts = [];
+
+function drawPanel(){
+  pctx.clearRect(0, 0, PW, PH);
+  pctx.fillStyle = "rgba(11,16,24,0.45)"; pctx.fillRect(0, 0, PW, PH);
+  pctx.fillStyle = "#8A97A8"; pctx.font = "600 10.5px 'IBM Plex Mono', monospace";
+  if (state.drawingMode){
+    pctx.fillText("DRAW A CLOSED LOOP · release to transform", 14, 22);
+    // grid
+    pctx.strokeStyle = "rgba(255,255,255,0.06)"; pctx.lineWidth = 1;
+    for (let gx = 18; gx < PW - 8; gx += 24){ pctx.beginPath(); pctx.moveTo(gx, 34); pctx.lineTo(gx, PH - 10); pctx.stroke(); }
+    for (let gy = 40; gy < PH - 8; gy += 24){ pctx.beginPath(); pctx.moveTo(10, gy); pctx.lineTo(PW - 8, gy); pctx.stroke(); }
+    if (sketchPts.length > 1){
+      pctx.strokeStyle = "#FFB454"; pctx.lineWidth = 2.2; pctx.beginPath();
+      sketchPts.forEach((p, i) => i ? pctx.lineTo(p.x, p.y) : pctx.moveTo(p.x, p.y));
+      pctx.stroke();
+    }
+    return;
+  }
+  pctx.fillText("SPECTRUM |c_k|   ·   drag knob → N", 14, 22);
+  // bars for k -KMAX..KMAX
+  const maxMag = Math.max(...state.coeffs.map(c => c.mag), 1e-6);
+  const N = state.N;
+  const selected = new Set(state.coeffs.slice(0, N).map(c => c.k));
+  const x0 = 14, x1 = PW - 12, baseY = PH - 22, topY = 52;
+  const bw = (x1 - x0) / (KMAX * 2 + 1);
+  for (let k = -KMAX; k <= KMAX; k++){
+    const c = state.coeffs.find(q => q.k === k);
+    if (!c) continue;
+    const h = Math.max(1, c.mag / maxMag * (baseY - topY));
+    const idx = k + KMAX;
+    const x = x0 + idx * bw;
+    pctx.fillStyle = selected.has(k) ? "#7CE8B5" : "rgba(155,209,255,0.22)";
+    pctx.fillRect(x + 0.5, baseY - h, Math.max(1.2, bw - 1), h);
+  }
+  pctx.fillStyle = "#8A97A8"; pctx.font = "10px 'IBM Plex Mono', monospace";
+  pctx.fillText("−k", x0, baseY + 14); pctx.textAlign = "right"; pctx.fillText("+k", x1, baseY + 14); pctx.textAlign = "left";
+  pctx.fillStyle = "#EDEFF2"; pctx.font = "700 12px 'IBM Plex Mono', monospace";
+  pctx.fillText("N = " + state.N, 16, PH - 8);
+  // rotary knob
+  pctx.save();
+  pctx.translate(knob.x, knob.y);
+  const a0 = -Math.PI * 0.75, a1 = Math.PI * 0.75;
+  pctx.strokeStyle = "rgba(255,255,255,0.16)"; pctx.lineWidth = 4; pctx.beginPath(); pctx.arc(0, 0, knob.r, a0, a1); pctx.stroke();
+  pctx.strokeStyle = "#7CE8B5"; pctx.lineWidth = 4; pctx.beginPath();
+  pctx.arc(0, 0, knob.r, a0, a0 + (a1 - a0) * (N / KMAX)); pctx.stroke();
+  // thumb dot
+  const ta = a0 + (a1 - a0) * (N / KMAX);
+  pctx.fillStyle = "#EDEFF2"; pctx.beginPath(); pctx.arc(Math.cos(ta) * knob.r, Math.sin(ta) * knob.r, 4.5, 0, 7); pctx.fill();
+  pctx.fillStyle = "#0b1018"; pctx.font = "700 12px 'IBM Plex Mono', monospace"; pctx.textAlign = "center";
+  pctx.fillText(N, 0, 4); pctx.textAlign = "left";
+  pctx.restore();
+}
+
+/* panel pointer: knob drag in spectrum mode; paint in draw mode */
+function panelPt(e){ const r = panel.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+panel.addEventListener("pointerdown", e => {
+  const p = panelPt(e);
+  if (state.drawingMode){
+    sketchPts = [p];
+    panel.setPointerCapture(e.pointerId);
+  } else if (Math.hypot(p.x - knob.x, p.y - knob.y) < knob.r + 8){
+    draggingKnob = true; knobStart = { y: p.y, N: state.N };
+    panel.setPointerCapture(e.pointerId);
+  }
+});
+panel.addEventListener("pointermove", e => {
+  const p = panelPt(e);
+  if (draggingKnob){
+    state.N = Math.max(1, Math.min(KMAX, Math.round(knobStart.N + (knobStart.y - p.y) * 0.3)));
+  } else if (state.drawingMode && sketchPts.length){
+    const last = sketchPts[sketchPts.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) > 2) sketchPts.push(p);
+  }
+});
+panel.addEventListener("pointerup", e => {
+  if (draggingKnob){ draggingKnob = false; try{ panel.releasePointerCapture(e.pointerId); }catch(_){} return; }
+  if (state.drawingMode && sketchPts.length > 8){
+    const pts = sketchPts.map(p => ({ x: (p.x - PW / 2) / (PH * 0.42), y: -(p.y - PH / 2) / (PH * 0.42) }));
+    const res = resampleClosed(pts, M);
+    if (res){
+      state.coeffs = dft(res); state.source = "custom"; state.preset = "custom";
+      state.theta = 0; state.N = Math.min(16, KMAX); trailCount = 0; trailGeo.setDrawRange(0, 0);
+      state.drawingMode = false;
+      document.getElementById("drawBtn").classList.remove("on");
+      buildAudioWave();
+    }
+  }
+  sketchPts = [];
+});
+
+/* ================= WEB AUDIO (PeriodicWave from real part of coefficients) ================= */
+let audioCtx = null, osc = null, gainN = null;
+function buildAudioWave(){
+  if (!audioCtx) return;
+  const byK = new Map(state.coeffs.map(c => [c.k, c]));
+  const real = new Float32Array(KMAX + 1), imag = new Float32Array(KMAX + 1);
+  for (let k = 1; k <= KMAX; k++){
+    const cp = byK.get(k) || { re: 0, im: 0 }, cm = byK.get(-k) || { re: 0, im: 0 };
+    real[k] = cp.re + cm.re;
+    imag[k] = -cm.im - cp.im;
+  }
+  const wave = audioCtx.createPeriodicWave(real, imag, { disableNormalization: false });
+  osc.setPeriodicWave(wave);
+}
+function toggleSound(){
+  if (!audioCtx){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    osc = audioCtx.createOscillator(); gainN = audioCtx.createGain();
+    osc.frequency.value = 110; buildAudioWave(); osc.connect(gainN).connect(audioCtx.destination); osc.start();
+    audioCtx.resume();
+  }
+  state.soundOn = !state.soundOn;
+  document.getElementById("soundBtn").classList.toggle("on", state.soundOn);
+  gainN.gain.setTargetAtTime(state.soundOn ? 0.07 : 0, audioCtx.currentTime, 0.04);
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+/* ================= HUD WIRING ================= */
+const $ = id => document.getElementById(id);
+document.querySelectorAll(".pill[data-p]").forEach(p => p.addEventListener("click", () => {
+  setCurve(p.dataset.p);
+  trailCount = 0; trailGeo.setDrawRange(0, 0);
+  document.querySelectorAll(".pill[data-p]").forEach(x => x.classList.toggle("on", x === p));
+  state.N = 8; state.challengeDone = false; $("challenge").classList.remove("done");
+  $("challenge").textContent = "Challenge · switch to Square and raise N until the corners stop ringing";
+  buildAudioWave();
+}));
+const spd = $("sSpd");
+spd.addEventListener("input", () => {
+  state.speed = +spd.value / 10;
+  spd.style.setProperty("--pct", ((+spd.value - 5) / 20 * 100) + "%");
+  $("vSpd").textContent = state.speed.toFixed(2);
+});
+spd.style.setProperty("--pct", "35%");
+$("soundBtn").addEventListener("click", toggleSound);
+$("drawBtn").addEventListener("click", () => {
+  state.drawingMode = !state.drawingMode;
+  $("drawBtn").classList.toggle("on", state.drawingMode);
+  panel.style.cursor = state.drawingMode ? "crosshair" : "default";
+});
+$("play").addEventListener("click", () => { state.running = !state.running; $("play").textContent = state.running ? "⏸ Pause" : "▶ Play"; });
+$("exportBtn").addEventListener("click", () => {
+  composer.render();
+  const card = document.createElement("canvas");
+  card.width = renderer.domElement.width; card.height = renderer.domElement.height + 130;
+  const c = card.getContext("2d");
+  c.fillStyle = "#0b1018"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(renderer.domElement, 0, 130);
+  c.fillStyle = "#7CE8B5"; c.font = "700 34px 'Space Grotesk', sans-serif";
+  c.fillText("Fourier Epicycles — atelier", 40, 60);
+  c.fillStyle = "#FFB454"; c.font = "22px 'IBM Plex Mono', monospace";
+  c.fillText(`z(θ) = Σ c_k e^{ikθ} · N=${state.N} · source=${state.source}`, 40, 102);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+});
+
+/* ================= FRAME LOOP ================= */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state.running) state.theta += dt * state.speed;
+  updateEpicycles();
+  drawPanel();
+  controls.update();
+  composer.render();
+
+  $("rN").textContent = state.N + " / " + KMAX;
+  const dom = state.coeffs.slice(0, state.N)[0];
+  $("rK").textContent = dom ? dom.k : "—";
+  $("rC").textContent = dom ? dom.mag.toFixed(4) : "—";
+  state.regimeText = state.source === "square" && state.N >= 24 ? "GIBBS RINGING · higher N, sharper corners" :
+    (state.source === "custom" ? "CUSTOM CURVE · DFT of your loop" : "");
+  $("regime").textContent = state.regimeText;
+  $("regime").style.opacity = state.regimeText ? 1 : 0;
+  if (!state.challengeDone && state.source === "square" && state.N >= 24){
+    state.challengeDone = true;
+    $("challenge").textContent = "Found it · more harmonics sharpen the corners — ringing stays as Gibbs overshoot";
+    $("challenge").classList.add("done");
+  }
+}
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  sizePanel();
+});
+
+document.querySelector('.pill[data-p="square"]').classList.add("on");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@
       "name": "atelier",
       "source": "./",
       "description": "Turn any concept into a zero-build 60fps interactive HTML lab: draggable handles, RK4/semi-implicit solvers, live invariants, Tactile Instrument Kit, Export Lab Card PNG, mechanical audit rig.",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "category": "education"
     }
   ]

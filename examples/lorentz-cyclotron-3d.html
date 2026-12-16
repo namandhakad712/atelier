@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyclotron · E×B — Lorentz Force 3D Studio | atelier</title>
+<!-- Art Direction: Obsidian Telemetry / Three.js studio IBL (RoomEnvironment + PMREM, ACES,
+     MeshPhysicalMaterial, UnrealBloomPass). Physics: RK4 on dv/dt = q/m (E + v×B). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080c12; --panel:rgba(255,255,255,0.055); --line:rgba(255,255,255,0.12);
+    --ink:#E4EAF2; --soft:#7E8CA0; --mint:#7CE8B5; --ice:#6FA8FF; --amber:#FFB454; --red:#FF6B5B;
+    --font-d:"Space Grotesk","Segoe UI",sans-serif; --font-m:"JetBrains Mono",Consolas,monospace;
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:var(--font-d);background:var(--bg);color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums;font-family:var(--font-m)}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  #stage canvas.dragging{cursor:grabbing}
+  .glass{background:var(--panel);backdrop-filter:blur(16px) saturate(160%);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 12px 32px -8px rgba(0,0,0,0.6)}
+  #hud{position:fixed;top:16px;left:16px;width:250px;padding:12px 14px;font-size:12px}
+  #hud h1{font-size:15px;font-weight:700;color:var(--mint);margin-bottom:1px}
+  #hud .sub{color:var(--soft);font-size:10.5px;font-family:var(--font-m);margin-bottom:8px}
+  .ctl{display:flex;align-items:center;gap:7px;margin:5px 0}
+  .ctl label{width:64px;color:var(--soft);font-size:10.5px;font-family:var(--font-m)}
+  .ctl .val{width:48px;text-align:right;font:600 11px var(--font-m);font-variant-numeric:tabular-nums}
+  input[type="range"]{-webkit-appearance:none;appearance:none;flex:1;height:20px;background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--mint) var(--pct,50%),rgba(255,255,255,0.14) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.5)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;
+    border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 18%,#18222b 60%);
+    border:1.5px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,0.6),inset 0 1px 1px rgba(255,255,255,0.2)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(255,255,255,0.14)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--mint)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#18222b;border:1.5px solid var(--ink)}
+  .pills{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:rgba(255,255,255,0.03);border-radius:999px;
+    padding:4px 10px;font:600 10.5px var(--font-m);cursor:pointer;color:var(--ink);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  .pill:hover{transform:translateY(-1px);border-color:var(--mint)}
+  .pill.on{background:var(--mint);color:#081014;border-color:var(--mint)}
+  #challenge{position:fixed;top:16px;left:50%;transform:translateX(-50%);max-width:46%;padding:6px 16px;
+    border-radius:999px;font-size:12px;text-align:center;background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(16px);border:1px solid rgba(124,232,181,0.35);color:var(--mint);transition:all .3s}
+  #challenge.done{border-color:rgba(255,180,84,0.5);color:var(--amber)}
+  #regime{position:fixed;top:56px;right:16px;padding:5px 12px;border-radius:999px;font:600 11.5px var(--font-m);
+    color:var(--amber);border:1px solid rgba(255,180,84,0.4);opacity:0;transition:opacity .3s;pointer-events:none}
+  #readout{position:fixed;right:16px;bottom:16px;width:236px;padding:10px 14px;font:600 11.5px var(--font-m);
+    font-variant-numeric:tabular-nums;line-height:1.8;color:var(--ink)}
+  #readout b{color:var(--mint);font-weight:600}
+  #eq{position:fixed;left:16px;bottom:16px;padding:9px 14px;font:600 12px var(--font-m);color:var(--soft)}
+  #eq i{color:var(--amber);font-style:normal}
+  #exportBtn{position:fixed;top:16px;right:16px}
+  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .lbl{position:absolute;transform:translate(-50%,-150%);padding:3px 9px;border-radius:999px;
+    background:rgba(10,14,20,0.88);border:1px solid rgba(255,180,84,0.4);color:var(--amber);
+    font:600 11px var(--font-m);font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="challenge">Challenge · find the speed where the forces cancel and the particle flies dead straight</div>
+<button id="exportBtn" class="pill">⤓ Export card</button>
+<div id="regime"></div>
+<div id="hud" class="glass">
+  <h1>Cyclotron · E×B</h1>
+  <div class="sub">Lorentz studio · RK4 · 3D</div>
+  <div class="ctl"><label>E field</label><input id="sE" type="range" min="0" max="20" step="0.5" value="6"><span class="val" id="vE">0.60</span></div>
+  <div class="ctl"><label>B field</label><input id="sB" type="range" min="2" max="20" step="1" value="10"><span class="val" id="vB">1.00</span></div>
+  <div class="ctl"><label>speed v₀</label><input id="sV" type="range" min="2" max="28" step="1" value="14"><span class="val" id="vV">1.40</span></div>
+  <div class="pills">
+    <div class="pill" data-p="cyc">Cyclotron</div>
+    <div class="pill" data-p="sel">Selector</div>
+    <div class="pill" data-p="hel">Helix drift</div>
+  </div>
+  <div class="pills">
+    <div class="pill" id="play">⏸ Pause</div>
+    <div class="pill" id="reset">↺ Replay</div>
+  </div>
+</div>
+<div id="readout" class="glass">
+  |v| <b id="rv">—</b> m/s<br>
+  r = v⊥ / (B) <b id="rr">—</b> m<br>
+  drift E/B <b id="rd">—</b> m/s
+</div>
+<div id="eq" class="glass">m·dv/dt = <i>q(E + v×B)</i> · drag the amber v₀ tip</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+/* ================= STATE (normalized q/m = 1) ================= */
+const state = {
+  E: 0.6, B: 1.0, speed: 1.4, phi: 0.3,   // phi measured from +Z toward +X
+  x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+  t: 0, running: true, dragging: false,
+  trail: [], maxTrail: 5200,
+  challengeDone: false, regimeText: "",
+};
+function resetRun(){
+  state.x = 0; state.y = 0; state.z = 0; state.t = 0;
+  state.vx = state.speed * Math.sin(state.phi);
+  state.vz = state.speed * Math.cos(state.phi);
+  state.vy = 0; state.trail = [];
+}
+resetRun();
+
+/* ================= RK4 for dv/dt = E + v×B  (B = B ŷ) ================= */
+function accel(vx, vz, E, B){
+  // v × B = (-vz·B, 0, vx·B); E along +x
+  return [E - vz * B, 0, vx * B];
+}
+function deriv(s){
+  const [ax, ay, az] = accel(s.vx, s.vz, state.E, state.B);
+  return [s.vx, s.vy, s.vz, ax, ay, az];
+}
+function addScaled(s, d, h){
+  return { x: s.x + d[0] * h, y: s.y + d[1] * h, z: s.z + d[2] * h,
+           vx: s.vx + d[3] * h, vy: s.vy + d[4] * h, vz: s.vz + d[5] * h };
+}
+function stepPhysics(dt){
+  const s = state;
+  const d1 = deriv(s);
+  const d2 = deriv(addScaled(s, d1, dt / 2));
+  const d3 = deriv(addScaled(s, d2, dt / 2));
+  const d4 = deriv(addScaled(s, d3, dt));
+  s.x += dt / 6 * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
+  s.y += dt / 6 * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
+  s.z += dt / 6 * (d1[2] + 2 * d2[2] + 2 * d3[2] + d4[2]);
+  s.vx += dt / 6 * (d1[3] + 2 * d2[3] + 2 * d3[3] + d4[3]);
+  s.vy += dt / 6 * (d1[4] + 2 * d2[4] + 2 * d3[4] + d4[4]);
+  s.vz += dt / 6 * (d1[5] + 2 * d2[5] + 2 * d3[5] + d4[5]);
+  s.t += dt;
+}
+
+/* ================= SCENE ================= */
+const stageEl = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+stageEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080c12);
+scene.fog = new THREE.Fog(0x080c12, 14, 34);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 120);
+camera.position.set(5.4, 4.0, 6.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.target.set(0, 0.2, 0);
+controls.minDistance = 3; controls.maxDistance = 18;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+scene.add(new THREE.HemisphereLight(0x9fc3ff, 0x0a0f16, 0.35));
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(6, 9, 4); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = key.shadow.camera.bottom = -8;
+key.shadow.camera.right = key.shadow.camera.top = 8;
+scene.add(key);
+const rim = new THREE.PointLight(0x7CE8B5, 18, 12); rim.position.set(-3, 2, -3); scene.add(rim);
+
+/* studio floor pedestal */
+const floorMat = new THREE.MeshPhysicalMaterial({ color: 0x0d1520, roughness: 0.55, metalness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.3 });
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.6, 0.18, 72), floorMat);
+floor.position.y = -1.9; floor.receiveShadow = true; scene.add(floor);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.028, 12, 96),
+  new THREE.MeshPhysicalMaterial({ color: 0x7CE8B5, emissive: 0x2a7d60, emissiveIntensity: 0.7, roughness: 0.3, clearcoat: 0.7 }));
+ring.rotation.x = Math.PI / 2; ring.position.y = -1.8; scene.add(ring);
+const grid = new THREE.GridHelper(13, 26, 0x1d3a5c, 0x12243a);
+grid.position.y = -1.79; grid.material.opacity = 0.35; grid.material.transparent = true; scene.add(grid);
+
+/* E-field arrows (+X), amber */
+const eArrows = [];
+for (const zz of [-2.2, -1.1, 0, 1.1, 2.2]) for (const yy of [0.5, 1.9]){
+  const a = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-2.6, yy, zz), 0.9, 0xFFB454, 0.18, 0.12);
+  a.line.material.transparent = true; a.line.material.opacity = 0.35;
+  a.cone.material.transparent = true; a.cone.material.opacity = 0.4;
+  scene.add(a); eArrows.push(a);
+}
+/* B-field arrows (+Y), ice blue */
+const bArrows = [];
+for (const xx of [-2.4, 0, 2.4]) for (const zz of [-2.4, 0, 2.4]){
+  const a = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(xx, -1.75, zz), 0.6, 0x6FA8FF, 0.16, 0.1);
+  a.line.material.transparent = true; a.line.material.opacity = 0.28;
+  a.cone.material.transparent = true; a.cone.material.opacity = 0.35;
+  scene.add(a); bArrows.push(a);
+}
+
+/* particle: glowing emissive sphere (MeshPhysicalMaterial) */
+const particle = new THREE.Mesh(
+  new THREE.SphereGeometry(0.15, 32, 24),
+  new THREE.MeshPhysicalMaterial({ color: 0x0e2c24, emissive: 0x7CE8B5, emissiveIntensity: 2.6, roughness: 0.2, metalness: 0.1, clearcoat: 0.9, clearcoatRoughness: 0.1 })
+);
+particle.castShadow = true; scene.add(particle);
+const pLight = new THREE.PointLight(0x7CE8B5, 5, 4.5); particle.add(pLight);
+
+/* trail line (additive glow, preallocated buffer) */
+const MAXT = state.maxTrail;
+const trailGeo = new THREE.BufferGeometry();
+const trailPos = new Float32Array(MAXT * 3);
+trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x7CE8B5, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(trailLine);
+let trailCount = 0;
+function pushTrail(){
+  if (trailCount >= MAXT){
+    trailPos.copyWithin(0, 3, MAXT * 3 - 3); trailCount = MAXT - 1;
+  }
+  const i = trailCount * 3;
+  trailPos[i] = state.x; trailPos[i + 1] = state.y; trailPos[i + 2] = state.z;
+  trailCount++;
+  trailGeo.setDrawRange(0, trailCount);
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.computeBoundingSphere();
+}
+
+/* velocity vector arrow + draggable tip handle (raycast) */
+const startPos = new THREE.Vector3(0, 0, 0);
+const VS = 0.9;
+const vArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), startPos, 1, 0xFFB454, 0.2, 0.13);
+scene.add(vArrow);
+const tipMat = new THREE.MeshPhysicalMaterial({ color: 0x6b3d00, emissive: 0xFFB454, emissiveIntensity: 1.8, roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+const tipHandle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 18), tipMat);
+tipHandle.castShadow = true; scene.add(tipHandle);
+const tipHalo = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.015, 10, 40),
+  new THREE.MeshBasicMaterial({ color: 0xFFB454, transparent: true, opacity: 0.55 }));
+tipHalo.rotation.x = Math.PI / 2; scene.add(tipHalo);
+
+function updateVectorGizmo(){
+  const dx = state.speed * Math.sin(state.phi), dz = state.speed * Math.cos(state.phi);
+  const dir = new THREE.Vector3(dx, 0, dz).normalize();
+  vArrow.setDirection(dir); vArrow.setLength(state.speed * VS, 0.2, 0.12);
+  tipHandle.position.set(dx * VS, 0, dz * VS);
+  tipHalo.position.copy(tipHandle.position);
+}
+
+/* DOM-projected badge near tip */
+const labelsEl = document.getElementById("labels");
+const tipLabel = document.createElement("div"); tipLabel.className = "lbl"; labelsEl.appendChild(tipLabel);
+const _v = new THREE.Vector3();
+function worldToScreen(p){
+  _v.copy(p).project(camera);
+  return { x: (_v.x * 0.5 + 0.5) * innerWidth, y: (-_v.y * 0.5 + 0.5) * innerHeight, behind: _v.z > 1 };
+}
+function updateLabel(){
+  const s = worldToScreen(tipHandle.position);
+  tipLabel.style.opacity = s.behind ? 0 : 1;
+  tipLabel.style.transform = `translate(-50%,-150%) translate(${s.x}px,${s.y}px)`;
+  tipLabel.textContent = "v₀ " + state.speed.toFixed(2);
+}
+
+/* bloom composer */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.72, 0.55, 0.72);
+composer.addPass(bloom);
+renderer.setSize(innerWidth, innerHeight);
+composer.setSize(innerWidth, innerHeight);
+
+/* ================= INTERACTION (raycast drag-mutex) ================= */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitPt = new THREE.Vector3();
+function setPtr(e){
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+}
+renderer.domElement.addEventListener("pointerdown", e => {
+  setPtr(e); ray.setFromCamera(ptr, camera);
+  if (ray.intersectObject(tipHandle, false).length){
+    state.dragging = true; controls.enabled = false;
+    renderer.domElement.setPointerCapture(e.pointerId);
+    renderer.domElement.classList.add("dragging");
+    renderer.domElement.style.cursor = "grabbing";
+  }
+});
+renderer.domElement.addEventListener("pointermove", e => {
+  setPtr(e); ray.setFromCamera(ptr, camera);
+  if (state.dragging){
+    if (ray.ray.intersectPlane(dragPlane, hitPt)){
+      const vx = hitPt.x, vz = hitPt.z;
+      state.speed = Math.max(0.2, Math.min(2.8, Math.hypot(vx, vz) / VS));
+      state.phi = Math.atan2(vx, vz);
+      syncSliders(); resetRun(); updateVectorGizmo(); checkChallenge();
+    }
+  } else {
+    renderer.domElement.style.cursor = ray.intersectObject(tipHandle, false).length ? "grab" : "default";
+  }
+});
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!state.dragging) return;
+  state.dragging = false; controls.enabled = true;
+  renderer.domElement.classList.remove("dragging");
+  try{ renderer.domElement.releasePointerCapture(e.pointerId); }catch(_){}
+});
+
+/* ================= HUD ================= */
+const $ = id => document.getElementById(id);
+function syncSliders(){
+  $("sE").value = state.E * 10; $("vE").textContent = state.E.toFixed(2);
+  $("sB").value = state.B * 10; $("vB").textContent = state.B.toFixed(2);
+  $("sV").value = state.speed * 10; $("vV").textContent = state.speed.toFixed(2);
+  for (const [id, val] of [["sE", state.E], ["sB", state.B], ["sV", state.speed]]){
+    const el = $(id); el.style.setProperty("--pct", ((+el.value - el.min) / (el.max - el.min) * 100) + "%");
+  }
+}
+function bind(id, apply, fmt){
+  const el = $(id);
+  el.addEventListener("input", () => {
+    apply(+el.value);
+    el.style.setProperty("--pct", ((+el.value - el.min) / (el.max - el.min) * 100) + "%");
+    $(id.replace("s", "v")).textContent = fmt(+el.value);
+    resetRun(); updateVectorGizmo(); checkChallenge();
+  });
+}
+bind("sE", v => state.E = v / 10, v => (v / 10).toFixed(2));
+bind("sB", v => state.B = v / 10, v => (v / 10).toFixed(2));
+bind("sV", v => state.speed = v / 10, v => (v / 10).toFixed(2));
+$("play").addEventListener("click", () => {
+  state.running = !state.running;
+  $("play").textContent = state.running ? "⏸ Pause" : "▶ Play";
+});
+$("reset").addEventListener("click", () => { resetRun(); state.running = true; $("play").textContent = "⏸ Pause"; });
+const PRESETS = {
+  cyc: () => { state.E = 0; state.B = 1.0; state.speed = 1.6; state.phi = 0; },
+  sel: () => { state.E = 0.6; state.B = 1.0; state.speed = 0.6; state.phi = 0; },
+  hel: () => { state.E = 0.8; state.B = 1.0; state.speed = 1.3; state.phi = 0.3; },
+};
+document.querySelectorAll(".pill[data-p]").forEach(p => p.addEventListener("click", () => {
+  PRESETS[p.dataset.p]();
+  document.querySelectorAll(".pill[data-p]").forEach(x => x.classList.toggle("on", x === p));
+  syncSliders(); resetRun(); updateVectorGizmo();
+  state.challengeDone = false; $("challenge").classList.remove("done");
+  $("challenge").textContent = "Challenge · find the speed where the forces cancel and the particle flies dead straight";
+  checkChallenge();
+}));
+
+/* challenge: initial acceleration ≈ 0 and speed selector condition */
+function checkChallenge(){
+  const ax = state.E - state.vz * state.B, az = state.vx * state.B;
+  const ac = Math.hypot(ax, az);
+  if (!state.challengeDone && state.E > 0.05 && state.B > 0.05 && ac < 0.03 &&
+      Math.abs(state.vz) > 0.3 && Math.abs(state.vx) < 0.15){
+    state.challengeDone = true;
+    $("challenge").textContent = "Found it · v = E/B — electric and magnetic forces cancel exactly";
+    $("challenge").classList.add("done");
+  }
+}
+
+/* ================= FRAME LOOP ================= */
+let last = performance.now(), acc = 0, frames = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state.running && !state.dragging){
+    acc += dt;
+    const H = 1 / 240;
+    while (acc >= H){ stepPhysics(H); acc -= H; if (++frames % 3 === 0) pushTrail(); }
+    if (Math.abs(state.x) > 3.6 || Math.abs(state.z) > 3.6){
+      resetRun(); // keep inside the studio
+    }
+  }
+  particle.position.set(state.x, state.y, state.z);
+  ring.rotation.z += dt * 0.25;
+  updateLabel();
+
+  /* field arrows scale with field strength */
+  const eLen = 0.35 + state.E * 0.75, bLen = 0.35 + state.B * 0.34;
+  eArrows.forEach(a => { a.setLength(eLen, 0.16, 0.11); a.visible = state.E > 0.001; });
+  bArrows.forEach(a => { a.setLength(bLen, 0.15, 0.1); a.visible = state.B > 0.001; });
+
+  controls.update();
+  composer.render();
+
+  const speed = Math.hypot(state.vx, state.vz);
+  const r = state.B > 0.001 ? speed / state.B : Infinity;
+  const drift = state.B > 0.001 ? state.E / state.B : Infinity;
+  $("rv").textContent = speed.toFixed(3);
+  $("rr").textContent = Number.isFinite(r) ? r.toFixed(2) : "∞";
+  $("rd").textContent = Number.isFinite(drift) ? drift.toFixed(2) : "∞";
+
+  state.regimeText = state.E < 0.001 ? "CYCLOTRON · |v| constant" :
+    (state.challengeDone ? "VELOCITY SELECTOR · v = E/B" :
+      (Math.abs(state.vz - drift) < 0.15 ? "near drift speed" : ""));
+  $("regime").textContent = state.regimeText;
+  $("regime").style.opacity = state.regimeText ? 1 : 0;
+}
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+/* Export card via toBlob */
+$("exportBtn").addEventListener("click", () => {
+  composer.render();
+  const card = document.createElement("canvas");
+  card.width = renderer.domElement.width; card.height = renderer.domElement.height + 130;
+  const c = card.getContext("2d");
+  c.fillStyle = "#080c12"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(renderer.domElement, 0, 130);
+  c.fillStyle = "#7CE8B5"; c.font = "700 36px 'Space Grotesk', sans-serif";
+  c.fillText("Cyclotron · E×B — atelier", 40, 62);
+  c.fillStyle = "#FFB454"; c.font = "22px 'JetBrains Mono', monospace";
+  c.fillText(`r = m·v⊥/(qB) = ${(Math.hypot(state.vx, state.vz)/state.B).toFixed(2)} m  ·  E=${state.E.toFixed(2)}  B=${state.B.toFixed(2)}  v₀=${state.speed.toFixed(2)}`, 40, 104);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+});
+
+syncSliders(); updateVectorGizmo(); checkChallenge();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

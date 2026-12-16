@@ -2,7 +2,7 @@
   "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
   "name": "atelier",
   "owner": "namandhakad712",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Studio-grade explorable STEM labs — direct-manipulation, truthful ODE solvers, bespoke art direction — for any AI agent, in any harness.",
   "homepage": "https://namandhakad712.github.io/atelier/",
   "repository": "https://github.com/namandhakad712/atelier",
