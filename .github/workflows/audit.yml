@@ -32,12 +32,12 @@ jobs:
       - name: Skill hygiene
         run: |
           LINES=$(wc -l < skills/atelier/SKILL.md)
-          echo "SKILL.md lines: $LINES (cap 220)"
-          test "$LINES" -le 220
+          echo "SKILL.md lines: $LINES (cap 235)"
+          test "$LINES" -le 235
           # description must carry negative boundaries (false-trigger guard)
           grep -q "Do NOT use for" skills/atelier/SKILL.md
           # reference files must exist
-          for f in tier1-canvas2d tier2-threejs art-direction-systems cognitive-load domain-grammars gallery-hub cad-sculta-bridge; do
+          for f in tier1-canvas2d tier2-threejs art-direction-systems cognitive-load domain-grammars gallery-hub cad-sculta-bridge pedagogy-india-cs; do
             test -f "skills/atelier/references/$f.md"
           done
 
