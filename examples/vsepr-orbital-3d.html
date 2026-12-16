@@ -33,6 +33,9 @@
   #c-angles{bottom:88px; left:20px; font-family:"Space Mono",monospace;font-size:12px;
     font-variant-numeric:tabular-nums; line-height:1.65}
   #c-angles b{font-weight:700}
+  #c-angles .vrow{transition:opacity .35s}
+  #c-angles .vrow.dim{opacity:.32}
+  #c-angles .vrow.hot b{color:var(--red)}
   #c-invariant{top:20px; right:20px; font-family:"Space Mono",monospace;font-size:11.5px;
     font-variant-numeric:tabular-nums; line-height:1.7}
   #c-invariant .inv{color:var(--ink); font-weight:700}
@@ -91,7 +94,82 @@
   #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
   .lbl{position:absolute; transform:translate(-50%,-50%); padding:2px 8px;
     border:1.5px solid var(--ink); background:var(--paper); font-family:"Space Mono",monospace;
-    font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+    font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap;
+    transition:background .3s, box-shadow .3s}
+  .lbl.hot{background:var(--yellow); box-shadow:3px 3px 0 var(--ink)}
+  /* ---- retrofit: Turn-by-Turn Stepper + Study Vault ---- */
+  #turnBox{position:absolute; right:20px; bottom:96px; z-index:6; max-width:430px;
+    display:flex; flex-direction:column; gap:5px; align-items:flex-end}
+  #turnPill{display:flex; align-items:center; gap:9px; padding:7px 13px;
+    border:2px solid var(--ink); background:var(--paper); box-shadow:3px 3px 0 var(--ink);
+    font-family:"Space Mono",monospace; font-size:12px; font-weight:700; letter-spacing:0.04em;
+    font-variant-numeric:tabular-nums; user-select:none}
+  #turnPill .tstep{cursor:pointer; padding:1px 5px; line-height:1; transition:transform .15s, color .15s}
+  #turnPill .tstep:hover{color:var(--red); transform:scale(1.2)}
+  #turnCap{font-size:11px; line-height:1.5; color:var(--ink-soft); letter-spacing:0.02em;
+    font-family:"Space Mono",monospace; background:var(--paper); padding:5px 10px;
+    border:1.5px solid var(--ink); box-shadow:3px 3px 0 var(--ink); max-width:420px}
+  #turnCap b{color:var(--red); font-weight:700}
+  .ctl.hot{outline:2.5px solid var(--yellow); outline-offset:3px}
+  .ctl.hot label{color:var(--red); font-weight:700}
+  #c-invariant .inv{transition:color .35s}
+  #c-invariant.hot .inv{color:var(--red)}
+  #c-invariant.dim{opacity:.4}
+  #vaultTab{position:absolute; right:0; top:50%; transform:translateY(-50%);
+    writing-mode:vertical-rl; padding:14px 6px; cursor:pointer; z-index:41; user-select:none;
+    font-family:"Space Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:0.18em;
+    color:var(--ink); border:2px solid var(--ink); border-right:none; background:var(--paper);
+    box-shadow:-3px 3px 0 var(--ink);
+    transition:right .38s cubic-bezier(0.22,1,0.36,1), background .2s, color .2s}
+  #vaultTab:hover{background:var(--yellow)}
+  #vaultTab.shift{right:336px}
+  #vaultDrawer{position:absolute; top:0; right:0; height:100%; width:330px; z-index:40;
+    transform:translateX(103%); transition:transform .38s cubic-bezier(0.22,1,0.36,1);
+    background:var(--paper); border-left:2px solid var(--ink); box-shadow:-6px 0 0 var(--ink);
+    display:flex; flex-direction:column; font-size:12.5px}
+  #vaultDrawer.open{transform:translateX(0)}
+  .vault-head{display:flex; justify-content:space-between; align-items:center;
+    padding:12px 16px; border-bottom:2px solid var(--ink); font-family:"Space Mono",monospace;
+    font-size:12px; letter-spacing:0.14em; font-weight:700}
+  .vault-x{cursor:pointer; font-size:18px; line-height:1; padding:0 4px}
+  .vault-x:hover{color:var(--red)}
+  .vault-tabs{display:flex; border-bottom:2px solid var(--ink)}
+  .vtab{flex:1; text-align:center; padding:8px 0; cursor:pointer; font-size:11px;
+    font-family:"Space Mono",monospace; letter-spacing:0.02em; color:var(--ink-soft);
+    border-bottom:3px solid transparent}
+  .vtab:hover{color:var(--ink)}
+  .vtab.on{color:var(--ink); border-bottom-color:var(--red); font-weight:700}
+  .vault-body{flex:1; overflow-y:auto; padding:14px 16px 22px}
+  .vault-pane{display:none} .vault-pane.on{display:block}
+  .v-label{font-size:10px; letter-spacing:0.16em; color:var(--ink-soft); margin:14px 0 5px;
+    text-transform:uppercase; font-family:"Space Mono",monospace}
+  .v-label:first-child{margin-top:0}
+  .v-mnemo{border-left:3px solid var(--red); padding:6px 12px; font-size:12.5px; line-height:1.55}
+  .v-trap{border:2px solid var(--ink); background:rgba(242,183,5,0.18); padding:8px 12px; line-height:1.55}
+  .v-trap b{font-weight:700}
+  .v-load{margin-top:10px; width:100%; border:2px solid var(--ink); background:var(--paper);
+    padding:8px 0; cursor:pointer; font-family:"Space Mono",monospace; font-size:11.5px;
+    font-weight:700; letter-spacing:0.04em; box-shadow:3px 3px 0 var(--ink);
+    transition:transform .18s, box-shadow .18s}
+  .v-load:hover{transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink)}
+  .v-fb{font-size:11.5px; color:var(--red); margin-top:8px; line-height:1.5}
+  .v-row{display:flex; gap:10px; padding:9px 0; border-bottom:1.5px dashed var(--line); align-items:flex-start}
+  .v-row:last-child{border-bottom:none}
+  .v-sws{display:flex; gap:3px; padding-top:2px}
+  .v-sws i{width:13px; height:13px; border:1.5px solid var(--ink); display:block}
+  .v-sws i.dash{background:transparent !important; border-style:dashed}
+  .v-sym{font-family:"Space Mono",monospace; font-weight:700; min-width:58px}
+  .v-desc{color:var(--ink-soft); font-size:11.5px; line-height:1.5; flex:1}
+  .vq{margin:0 0 8px; line-height:1.5}
+  .v-opts{display:flex; flex-direction:column; gap:5px}
+  .v-opt{text-align:left; border:2px solid var(--ink); background:var(--paper);
+    padding:7px 10px; cursor:pointer; font-size:12px; line-height:1.4; transition:background .2s}
+  .v-opt:hover{background:var(--yellow)}
+  .v-opt.right{background:var(--yellow); font-weight:700}
+  .v-opt.wrong{opacity:.5; text-decoration:line-through}
+  .v-recall-fb{font-size:11.5px; color:var(--ink-soft); line-height:1.5; margin-top:7px;
+    border-left:3px solid var(--line); padding-left:10px}
+  .v-recall-fb.ok{color:var(--ink); border-left-color:var(--red)}
   @media (max-width:900px){ #c-angles, #hint{display:none} }
 </style>
 </head>
@@ -105,9 +183,9 @@
 </div>
 
 <div class="callout" id="c-angles">
-  <b id="a-min">109.5°</b> <span style="color:var(--ink-soft)">min angle</span><br>
-  <b id="a-max">109.5°</b> <span style="color:var(--ink-soft)">max angle</span><br>
-  <b id="a-lp">0</b> <span style="color:var(--ink-soft)">lone pair(s)</span>
+  <div class="vrow" data-sym="angle"><b id="a-min">109.5°</b> <span style="color:var(--ink-soft)">min angle</span></div>
+  <div class="vrow" data-sym="angle"><b id="a-max">109.5°</b> <span style="color:var(--ink-soft)">max angle</span></div>
+  <div class="vrow" data-sym="lp"><b id="a-lp">0</b> <span style="color:var(--ink-soft)">lone pair(s)</span></div>
 </div>
 
 <div class="callout" id="c-invariant">
@@ -137,6 +215,13 @@
   <div class="pill" id="exportBtn" title="Export lab card as PNG">⤓ CARD</div>
 </div>
 
+<div id="turnBox">
+  <div id="turnPill"><span class="tstep" id="turnPrev" title="Previous turn (←)">◀</span><span id="turnLabel">Turn 1/4</span><span class="tstep" id="turnNext" title="Next turn (→)">▶</span></div>
+  <div id="turnCap"></div>
+</div>
+<div id="vaultTab" title="Study Vault — mnemonic · trap · recall">Study Vault ✦</div>
+<div id="vaultDrawer"></div>
+
 <script type="importmap">
 {
   "imports": {
@@ -163,6 +248,9 @@ const state = {
   running: true,
   strobeAcc: 0,                       // ghost trail sampling (drag path)
   challengeDone: false,
+  currentTurn: 1,                     // study retrofit: active turn of the stepper
+  recall: null,                       // study retrofit: active recall / trap animation
+  turnAnim: null,                     // study retrofit: Turn-4 lone-pair edge-case probe
 };
 const H = 1 / 120; let acc = 0;
 
@@ -306,20 +394,32 @@ const dipoleArrow = new THREE.ArrowHelper(
 dipoleArrow.visible = false; scene.add(dipoleArrow);
 
 function syncLobes(){
+  /* study retrofit: per-turn spotlight alphas (eased toward SPOT targets) */
+  const spot = state.spotAlpha ? state.spotAlpha() : null;
   state.domains.forEach((dom, i) => {
     const { bond, stick } = lobes[i];
     bond.visible = stick.visible = true;
     bond.position.copy(dom.pos).multiplyScalar(R);
     bond.material.color.set(dom.lp ? 0xD5281B : 0x1D4ED8);
     bond.scale.setScalar(dom.lp ? state.bulk * 0.62 : 1);
+    /* study retrofit: per-turn spotlight alpha (1.0 active / 0.35 dimmed) */
+    const a = spot ? spot.lobe(i) : 1;
+    bond.material.transparent = true; bond.material.opacity = a;
+    stick.material.transparent = true; stick.material.opacity = a;
+    bond.castShadow = a > 0.5;
     // stick from atom surface to lobe
-    const a = dom.pos.clone().multiplyScalar(0.5);
+    const a2 = dom.pos.clone().multiplyScalar(0.5);
     const b = dom.pos.clone().multiplyScalar(R);
-    stick.position.copy(a).add(b).multiplyScalar(0.5);
-    stick.scale.y = a.distanceTo(b);
+    stick.position.copy(a2).add(b).multiplyScalar(0.5);
+    stick.scale.y = a2.distanceTo(b);
     stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dom.pos);
   });
   for (let i = state.domains.length; i < 6; i++) lobes[i].bond.visible = lobes[i].stick.visible = false;
+  /* study retrofit: dipole arrow dims outside Turn 1 */
+  if (spot && dipoleArrow.line && dipoleArrow.cone){
+    dipoleArrow.line.material.transparent = true; dipoleArrow.line.material.opacity = spot.dipole;
+    dipoleArrow.cone.material.transparent = true; dipoleArrow.cone.material.opacity = spot.dipole;
+  }
 }
 
 /* pooled ghost lobes — trail of where the dragged lobe has been (ring buffer) */
@@ -365,13 +465,15 @@ function updateLabels(){
   angleLabel.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px)`;
   const ang = state.domains[i].pos.angleTo(state.domains[j].pos) * 180 / Math.PI;
   angleLabel.textContent = "∠" + ang.toFixed(1) + "°";
+  /* study retrofit: angle callout glows in Turn 3 (ideal geometry) */
+  angleLabel.classList.toggle("hot", state.currentTurn === 3 && !s.behind);
 }
 
 /* ================= GEOMETRY CLASSIFIER (computed, not declared) ================= */
 function classify(){
   const n = state.domains.length;
   const nLP = state.domains.filter(d => d.lp).length;
-  const sub = { 0: "", 1: "AX₄E", 2: "AX₄E₂", 3: "AX₄E₃" }[nLP] ?? `AX${nBond()}E${nLP}`;
+  /* name table is keyed (bonds, LPs) — AX₄E₂ must hit "4,2", not "6,2" */
   const names = {
     "2,0": ["Linear", "180°"], "3,0": ["Trigonal planar", "120°"],
     "2,1": ["Bent", "< 120°"], "4,0": ["Tetrahedral", "109.5°"],
@@ -380,8 +482,8 @@ function classify(){
     "3,2": ["T-shaped", "≈ 90°"], "6,0": ["Octahedral", "90°"],
     "5,1": ["Square pyramidal", "< 90°"], "4,2": ["Square planar", "90°"],
   };
-  const [name] = names[`${n},${nLP}`] || ["Distorted", ""];
-  return { name, sub: `AX${n - nLP}${nLP ? "E" + nLP : ""} · ${n} electron domains` };
+  const [name] = names[`${nBond()},${nLP}`] || ["Distorted", ""];
+  return { name, sub: `AX${nBond()}${nLP ? "E" + nLP : ""} · ${n} electron domains` };
 }
 const nBond = () => state.domains.filter(d => !d.lp).length;
 
@@ -564,10 +666,217 @@ function frame(now){
   syncGhosts(dt);
   updateReadouts();
   updateLabels();
+  if (state.recallTick) state.recallTick(dt);   // study retrofit: recall/trap animation driver
   renderer.render(scene, camera);
 }
 seedDomains(4, 0);
 requestAnimationFrame(frame);
+
+/* ================= STUDY RETROFIT — Turn-by-Turn Stepper + Study Vault ================= */
+(function(){
+  "use strict";
+  /* ---------- Turn-by-Turn Stepper ---------- */
+  const TURNS = [
+    { cap: '<b>Setup.</b> Electron domains fan out from the central atom — bonding lobes in cobalt, the vermilion one is a lone pair. Count them: that sets the geometry.',
+      groups: ["lobes", "atom"], eq: "none" },
+    { cap: '<b>Decompose.</b> The solver minimizes <b>E_rep = Σ wᵢwⱼ/d²</b> — every pair repels along its separation; nearest neighbours matter most.',
+      groups: ["repulsion"], eq: "rep" },
+    { cap: '<b>Core law.</b> Repulsion relaxes each pair to its <b>ideal angle</b> — 109.5° for AX₄, 120° for AX₃, 180° for AX₂. Watch the callout.',
+      groups: ["angles"], eq: "angle" },
+    { cap: '<b>Edge case.</b> Lone pairs are <b>bulkier</b>: they hog space and squeeze the bonding pairs shut. Auto-enabled 1 LP: the angle drops below ideal.',
+      groups: ["lp", "angles"], eq: "rep" },
+  ];
+  const N_TURNS = TURNS.length;
+  /* spotlight targets per turn: lobes 1.0 / dimmed 0.35, dipole only full in Turn 1 */
+  const SPOT = [
+    { lobe: () => 1, dipole: 1, plinth: 1 },
+    { lobe: i => (i === 0 || i === 1) ? 1 : 0.35, dipole: 0.35, plinth: 0.35 },
+    { lobe: () => 1, dipole: 0.35, plinth: 1 },
+    { lobe: i => state.domains[i] && state.domains[i].lp ? 1 : 0.35, dipole: 0.35, plinth: 0.35 },
+  ];
+  let ease = { dipole: 1, plinth: 1 };
+  let spotDt = 1 / 60;
+  const $ = id => document.getElementById(id);
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  state.spotAlpha = () => {
+    const T = SPOT[state.currentTurn - 1];
+    const k = Math.min(1, 8 * spotDt);
+    ease.dipole = clamp01(ease.dipole + (T.dipole - ease.dipole) * k);
+    ease.plinth = clamp01(ease.plinth + (T.plinth - ease.plinth) * k);
+    return {
+      dipole: ease.dipole,
+      plinth: ease.plinth,
+      lobe: i => clamp01(T.lobe(i)),
+    };
+  };
+  function refreshTurnUI(){
+    $("turnLabel").textContent = `Turn ${state.currentTurn}/${N_TURNS}`;
+    $("turnCap").innerHTML = TURNS[state.currentTurn - 1].cap;
+    /* equation highlighting: active variable group gets the accent, others dim */
+    $("c-invariant").classList.toggle("hot", TURNS[state.currentTurn - 1].eq === "rep");
+    $("c-invariant").classList.toggle("dim", TURNS[state.currentTurn - 1].eq === "angle");
+    document.querySelectorAll("#c-angles .vrow").forEach(r => {
+      const active = TURNS[state.currentTurn - 1].eq === "angle";
+      r.classList.toggle("dim", !active);
+      r.classList.toggle("hot", active);
+    });
+    const bulkCtl = $("bulk").closest(".ctl");
+    bulkCtl.classList.toggle("hot", state.currentTurn === 4);
+  }
+  function setTurn(i){
+    state.currentTurn = Math.max(1, Math.min(N_TURNS, i));
+    if (state.currentTurn === 4 && !state.nLP){    // edge-case probe: auto-enable 1 lone pair
+      $("lp").click();
+    }
+    refreshTurnUI();
+  }
+  $("turnPrev").addEventListener("click", () => setTurn(state.currentTurn - 1));
+  $("turnNext").addEventListener("click", () => setTurn(state.currentTurn + 1));
+  window.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (e.key === "ArrowLeft"){ setTurn(state.currentTurn - 1); e.preventDefault(); }
+    else if (e.key === "ArrowRight"){ setTurn(state.currentTurn + 1); e.preventDefault(); }
+  });
+  /* ---------- Study Vault drawer (built once at init, pooled; no per-frame DOM) ---------- */
+  const SYMBOLS = [
+    { sym: "E_rep", sw: [["#F2B705", false]], desc: "repulsion energy — the Σ readout callout (yellow = result)" },
+    { sym: "w", sw: [["#D5281B", false]], desc: "domain weight — vermilion lone-pair lobe, scaled by the LP BULK slider" },
+    { sym: "d", sw: [["#1D4ED8", false]], desc: "pair separation — cobalt bonding lobes on the unit sphere" },
+    { sym: "∠θ", sw: [["#26241F", true]], desc: "bond angle — the pooled canvas label between two nearest lobes" },
+  ];
+  const RECALL = [
+    { q: "The AX₄E₂ molecule (2 lone pairs on 4 bonds) adopts which geometry?",
+      opts: ["Tetrahedral — lone pairs hide inside", "Square planar — LPs take opposite poles", "See-saw — LPs go equatorial"],
+      right: 1,
+      fb: "AX₄E₂: the two LPs occupy opposite axial poles → the four bonds relax to a square plane, 90° apart. Seesaw is AX₄E.",
+      start(){
+        state.nBond = 4; state.nLP = 2;
+        syncPills(); seedDomains(state.nBond, state.nLP);
+        state.orbitUntil = performance.now() + 3600;   // gentle camera drift to show the plane
+        state.recall = { t: 0, phase: 0 };
+      } },
+    { q: "You drag two domains on AX₃ toward each other, then release. They…",
+      opts: ["stay put — drag froze the solver", "spring back to the ideal 120° spread", "swap places randomly"],
+      right: 1,
+      fb: "Release re-engages repulsion: the pair accelerates apart until all three angles equalize at 120° — energy minimum.",
+      start(){
+        if (state.nBond !== 3 || state.nLP !== 0){ state.nBond = 3; state.nLP = 0; syncPills(); seedDomains(3, 0); }
+        /* drag lobe 0 and 1 together for a beat, then release → springs to 120° */
+        state.recall = { t: 0, phase: 0, squeeze: true };
+      } },
+    { q: "Turning LP BULK from 2.0× down to 1.0× (same AX₄E) makes the bond angle…",
+      opts: ["open back up toward 109.5°", "shrink even further", "unchanged — bulk is cosmetic"],
+      right: 0,
+      fb: "w_LP is the bossy term: less bulk ⇒ less LP–BP repulsion ⇒ bonding pairs breathe back out toward the ideal angle.",
+      start(){
+        state.nBond = 4; state.nLP = 1; syncPills(); seedDomains(4, 1);
+        state.bulk = 1; $("bulk").value = 1; $("bulkV").textContent = "1.0×";
+        state.recall = { t: 0, phase: 0 };
+      } },
+  ];
+  const drawer = $("vaultDrawer");
+  const rowsHtml = SYMBOLS.map(s =>
+    `<div class="v-row"><div class="v-sws">${s.sw.map(([c, dash]) =>
+      `<i class="${dash ? "dash" : ""}" style="background:${c}"></i>`).join("")}</div>` +
+    `<div class="v-sym">${s.sym}</div><div class="v-desc">${s.desc}</div></div>`).join("");
+  const recallHtml = RECALL.map((r, i) =>
+    `<div class="vq"><b>Q${i + 1}.</b> ${r.q}</div><div class="v-opts" data-q="${i}">` +
+    r.opts.map((o, j) => `<button class="v-opt" data-j="${j}">${o}</button>`).join("") +
+    `</div><div class="v-recall-fb" style="display:none"></div>`).join("");
+  drawer.innerHTML = `
+    <div class="vault-head"><span>STUDY VAULT ✦</span><span class="vault-x" title="Close">×</span></div>
+    <div class="vault-tabs">
+      <div class="vtab on" data-t="0">Mnemonic &amp; Trap</div>
+      <div class="vtab" data-t="1">Symbol Decoder</div>
+      <div class="vtab" data-t="2">Active Recall</div>
+    </div>
+    <div class="vault-body">
+      <div class="vault-pane on" data-t="0">
+        <div class="v-label">Mnemonic</div>
+        <div class="v-mnemo">“Lone pairs are bossy — they squeeze the bonding pairs.”</div>
+        <div class="v-label">Classic exam trap</div>
+        <div class="v-trap"><b>“All electron domains repel equally.”</b> — No. Repulsion follows
+        <b>LP–LP &gt; LP–BP &gt; BP–BP</b>. A lone pair is held by one nucleus only, so it spreads
+        wider and shoves the bonding pairs closer — that is why AX₄E is 107°, not 109.5°.</div>
+        <button class="v-load">Load trap on canvas ▸</button>
+        <div class="v-fb" style="display:none"></div>
+      </div>
+      <div class="vault-pane" data-t="1">${rowsHtml}</div>
+      <div class="vault-pane" data-t="2">${recallHtml}</div>
+    </div>`;
+  drawer.querySelectorAll(".vtab").forEach(t => t.addEventListener("click", () => {
+    drawer.querySelectorAll(".vtab").forEach(x => x.classList.toggle("on", x === t));
+    drawer.querySelectorAll(".vault-pane").forEach(p => p.classList.toggle("on", p.dataset.t === t.dataset.t));
+  }));
+  drawer.querySelector(".vault-x").addEventListener("click", () => setVault(false));
+  $("vaultTab").addEventListener("click", () => setVault(!drawer.classList.contains("open")));
+  function setVault(open){
+    drawer.classList.toggle("open", open);
+    $("vaultTab").classList.toggle("shift", open);
+  }
+  const syncPills = () => {
+    document.querySelectorAll(".pill[data-n]").forEach(q => q.classList.toggle("on", +q.dataset.n === state.nBond));
+    $("lp").classList.toggle("on", state.nLP > 0);
+    $("lp").textContent = state.nLP > 0 ? "+ LP ✓" : "+ LP";
+  };
+  /* trap loader — deterministic snapshot (Reset reproduces it): AX₄ + 1 LP → bent-ish 107° */
+  const trapFb = drawer.querySelector(".v-fb");
+  drawer.querySelector(".v-load").addEventListener("click", () => {
+    state.nBond = 4; state.nLP = 1; state.bulk = 2;
+    $("bulk").value = 2; $("bulkV").textContent = "2.0×";
+    syncPills(); seedDomains(4, 1);
+    setTurn(4);
+    trapFb.style.display = "block";
+    trapFb.textContent = "Loaded: AX₄E with LP BULK 2.0× · the LP (vermilion) squeezes the bonds below 109.5° — read the min-angle callout.";
+  });
+  /* recall option wiring — every answer runs a proof animation on the canvas */
+  drawer.querySelectorAll(".v-opts").forEach(box => {
+    const qi = +box.dataset.q;
+    box.querySelectorAll(".v-opt").forEach(btn => btn.addEventListener("click", () => {
+      const j = +btn.dataset.j;
+      box.querySelectorAll(".v-opt").forEach(b => {
+        b.classList.remove("right", "wrong");
+        if (+b.dataset.j === RECALL[qi].right) b.classList.add("right");
+        else if (b === btn) b.classList.add("wrong");
+      });
+      const fb = box.nextElementSibling;
+      fb.style.display = "block";
+      fb.classList.toggle("ok", j === RECALL[qi].right);
+      fb.textContent = RECALL[qi].fb;
+      RECALL[qi].start();
+    }));
+  });
+  refreshTurnUI();
+  /* recall/trap animation driver — runs inside the existing frame loop */
+  state.recallTick = dt => {
+    spotDt = Math.min(0.05, Math.max(1 / 240, dt));   // real frame interval → spotlight easing
+    const R = state.recall;
+    /* gentle camera orbit for the square-planar proof */
+    if (state.orbitUntil && performance.now() < state.orbitUntil){
+      const a = dt * 0.9;
+      const x = camera.position.x, z = camera.position.z;
+      camera.position.x = x * Math.cos(a) - z * Math.sin(a);
+      camera.position.z = x * Math.sin(a) + z * Math.cos(a);
+    } else state.orbitUntil = 0;
+    /* Q2 squeeze-and-release: lobes 0+1 dragged together, then freed */
+    if (R && R.squeeze){
+      R.t += dt;
+      if (R.phase === 0){
+        if (R.t < 1.1){
+          const p = state.domains[0].pos, q = state.domains[1].pos;
+          const blend = q.clone().normalize();
+          p.lerp(blend, Math.min(1, dt * 2.4)).normalize();
+        } else { R.phase = 1; R.t = 0; }               // release → solver springs them apart
+      } else if (R.phase === 1 && R.t > 2.6){
+        state.recall = null;
+      }
+    } else if (R){
+      R.t += dt;
+      if (R.t > 4.5) state.recall = null;
+    }
+  };
+})();
 </script>
 </body>
 </html>

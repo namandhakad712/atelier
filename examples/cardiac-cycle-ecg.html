@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardiac Cycle, Wiggers &amp; Lead-II ECG — NEET Biology</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --surface:#FBFAF7; --putty:#EDEBE4; --putty-hi:#F6F4EE;
+    --ink:#333B45; --ink-soft:#6B737D; --border:rgba(51,59,69,0.16);
+    --grid:rgba(51,59,69,0.09); --track:rgba(51,59,69,0.15);
+    --green:#1F9D55; --amber:#C77700; --red:#C4271D; --blue:#2B6CB0;
+    --accent-input:#2F6F8F; --accent-result:#C4271D; --accent-law:#1F9D55;
+    --font-display:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+    --font-mono:"IBM Plex Mono",Consolas,"Cascadia Mono",monospace;
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:var(--font-display); color:var(--ink);
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,0.7), transparent 62%),
+      radial-gradient(140% 120% at 50% 118%, rgba(51,59,69,0.10), transparent 58%),
+      var(--surface);
+  }
+  #scope{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  #scope.grabbing{cursor:grabbing}
+
+  .panel{
+    background:linear-gradient(180deg,rgba(255,255,255,0.55),rgba(255,255,255,0.10)),rgba(237,235,228,0.86);
+    backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid var(--border); border-radius:10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), 0 14px 34px -16px rgba(51,59,69,0.42);
+  }
+  #challenge{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%); max-width:min(620px,58vw);
+    padding:8px 16px; text-align:center; font:500 12.2px/1.4 var(--font-display); color:var(--accent-input);
+    border-color:rgba(47,111,143,0.32); transition:color .3s,border-color .3s; z-index:5
+  }
+  #challenge.done{color:var(--green); border-color:rgba(31,157,85,0.4)}
+  #challenge b{font-weight:600}
+
+  #rail{
+    position:fixed; left:14px; top:14px; width:224px; padding:13px 13px 12px; font-size:12px;
+    user-select:none; z-index:4
+  }
+  #rail h1{font:600 13.5px/1.25 var(--font-display); letter-spacing:-0.005em}
+  #rail .sub{font:10px var(--font-mono); color:var(--ink-soft); margin:3px 0 9px; letter-spacing:.02em}
+
+  .inv{border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:7px 0; margin-bottom:9px;
+       font:10px/1.55 var(--font-mono); color:var(--ink-soft); font-variant-numeric:tabular-nums}
+  .inv div{display:flex; justify-content:space-between; gap:6px}
+  .inv b{color:var(--ink); font-weight:600}
+  .inv .hd b{color:var(--accent-law)}
+  .inv .sum{border-top:1px dotted var(--border); margin-top:3px; padding-top:3px; color:var(--ink)}
+  .inv .sum b{color:var(--accent-input)}
+
+  .ctl{display:flex; align-items:center; gap:8px; margin:3px 0}
+  .ctl label{width:48px; font:500 10.5px var(--font-mono); color:var(--ink-soft); letter-spacing:.03em}
+  .ctl .val{width:44px; text-align:right; font:600 11px var(--font-mono); font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:22px;background:transparent;cursor:ew-resize}
+  input[type=range]::-webkit-slider-runnable-track{
+    height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--accent-input) var(--pct,50%),var(--track) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(51,59,69,0.35)}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;
+    background:radial-gradient(circle at 33% 30%,#fff 0 22%,var(--putty) 64%);
+    border:1.4px solid var(--ink); box-shadow:0 1px 3px rgba(51,59,69,0.5),inset 0 1px 1px rgba(255,255,255,0.8);
+    transition:box-shadow .18s cubic-bezier(.22,1,.36,1),transform .18s cubic-bezier(.22,1,.36,1)}
+  input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.13)}
+  input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(47,111,143,0.18),0 1px 3px rgba(51,59,69,0.5)}
+  input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--track)}
+  input[type=range]::-moz-range-progress{height:5px;border-radius:3px;background:var(--accent-input)}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--putty);border:1.4px solid var(--ink)}
+
+  .pills,.transport{display:flex; gap:4px; margin-top:7px; align-items:center}
+  .pill,.tbtn{
+    border:1px solid var(--border); background:linear-gradient(180deg,rgba(255,255,255,0.75),rgba(255,255,255,0.15)),var(--putty-hi);
+    border-radius:999px; padding:4px 7px; font:600 9.6px var(--font-mono); color:var(--ink); cursor:pointer;
+    transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s,border-color .18s; white-space:nowrap}
+  .pill:hover,.tbtn:hover{transform:translateY(-1px); box-shadow:0 3px 8px -3px rgba(51,59,69,.45); border-color:rgba(47,111,143,.5)}
+  .pill:active,.tbtn:active{transform:translateY(0) scale(.97)}
+  .pill.on{background:var(--accent-input); color:#fff; border-color:var(--accent-input)}
+  #presets .pill{flex:1; text-align:center; padding:4px 1px}
+  .transport .turn{flex:1; text-align:center; font:600 9.8px var(--font-mono); letter-spacing:.04em;
+    font-variant-numeric:tabular-nums; color:var(--ink-soft)}
+  .cap{margin-top:7px; font:11px/1.42 var(--font-display); color:var(--ink-soft); min-height:46px}
+
+  #phase{
+    position:fixed; top:14px; right:14px; padding:6px 12px; font:600 10.5px var(--font-mono);
+    color:var(--green); border-color:rgba(31,157,85,0.3); letter-spacing:.03em; z-index:5;
+    font-variant-numeric:tabular-nums
+  }
+  #phase.warn{color:var(--red); border-color:rgba(196,39,29,0.38)}
+
+  #vaultTab{
+    position:fixed; right:0; top:50%; transform:translateY(-50%) rotate(180deg); writing-mode:vertical-rl;
+    padding:12px 6px; font:600 10px var(--font-mono); letter-spacing:.1em; color:var(--ink); cursor:pointer;
+    border:1px solid var(--border); border-right:none; border-radius:0 8px 8px 0;
+    background:rgba(237,235,228,0.92); backdrop-filter:blur(16px) saturate(160%);
+    box-shadow:0 8px 22px -12px rgba(51,59,69,.5); z-index:9;
+    transition:right .42s cubic-bezier(.22,1,.36,1),color .2s}
+  #vaultTab.open{right:min(360px,92vw); border-right:1px solid var(--border); border-radius:8px 0 0 8px}
+  #vaultTab:hover{color:var(--accent-input)}
+  #vault{
+    position:fixed; right:0; top:6vh; max-height:88vh; width:min(360px,92vw); padding:15px 16px 16px;
+    border-radius:10px 0 0 10px; border-right:none; transform:translateX(103%);
+    transition:transform .42s cubic-bezier(.22,1,.36,1); z-index:7; overflow-y:auto; font-size:12px; line-height:1.5}
+  #vault.open{transform:translateX(0)}
+  .vtabs{display:flex; gap:4px; margin-bottom:12px}
+  .vtab{flex:1; padding:6px 2px; border:1px solid var(--border); background:transparent; border-radius:6px;
+        font:600 9.6px var(--font-mono); color:var(--ink-soft); cursor:pointer; letter-spacing:.05em}
+  .vtab.on{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .vx{width:24px; padding:6px 0; border:1px solid var(--border); background:transparent; border-radius:6px;
+      font:600 13px var(--font-mono); color:var(--ink-soft); cursor:pointer; line-height:1}
+  .vx:hover{color:var(--red); border-color:var(--red)}
+  .vpane{display:none} .vpane.on{display:block}
+  #vault p{margin-bottom:9px}
+  #vault .key{font:600 14px var(--font-display); letter-spacing:.01em; color:var(--green); margin-bottom:7px}
+  #vault .trap{border-left:2px solid var(--red); padding-left:9px; color:var(--ink-soft); font-size:11.3px}
+  #loadTrap{width:100%; margin-top:4px; padding:7px 0; text-align:center; background:var(--red); color:#fff; border-color:var(--red)}
+  .dec{list-style:none; display:grid; gap:8px}
+  .dec li{display:grid; grid-template-columns:14px 1fr; gap:8px; align-items:start; font-size:11.3px}
+  .dec i{width:14px; height:14px; margin-top:2px; border-radius:3px; border:1px solid rgba(51,59,69,.3); display:block}
+  .dec code{font:600 10.5px var(--font-mono); color:var(--ink)}
+  .q{border-top:1px solid var(--border); padding-top:9px; margin-top:9px}
+  .q p{font:11.8px/1.45 var(--font-display); margin-bottom:6px}
+  .opt{display:block; width:100%; text-align:left; margin-bottom:4px; padding:5px 8px; border:1px solid var(--border);
+       background:rgba(255,255,255,.55); border-radius:6px; font:10.5px var(--font-mono); color:var(--ink); cursor:pointer}
+  .opt:hover{border-color:var(--accent-input)}
+  .opt.ok{background:rgba(31,157,85,.14); border-color:var(--green)}
+  .opt.no{background:rgba(196,39,29,.10); border-color:var(--red)}
+  .why{font:italic 10.6px/1.45 var(--font-display); color:var(--ink-soft); margin-top:4px}
+  @media (max-width:1000px){ #rail{width:200px} #challenge{display:none} }
+</style>
+</head>
+<body>
+<canvas id="scope" aria-label="Heart cross-section with synchronized Wiggers, ECG and valve traces"></canvas>
+
+<div id="challenge" class="panel">Raise the rate until <b>diastole is shorter than ventricular systole</b> — why does the heart still fill?</div>
+<div id="phase" class="panel">…</div>
+
+<section id="rail" class="panel">
+  <h1>Cardiac Cycle · Wiggers</h1>
+  <div class="sub">LEAD II · 37 °C · NEET</div>
+
+  <div class="inv">
+    <div class="hd"><span>60/BPM</span><b id="ivT">0.8333 s</b></div>
+    <div><span>atrial systole</span><b id="ivA">0.1000</b></div>
+    <div><span>ventricular systole</span><b id="ivS">0.3100</b></div>
+    <div><span>diastole</span><b id="ivD">0.4233</b></div>
+    <div class="sum"><span>Σ</span><b id="ivSum">0.8333 s</b></div>
+  </div>
+
+  <div class="ctl"><label>BPM</label><input id="bpm" type="range" min="40" max="180" step="1" value="72"><span class="val" id="bpmV">72</span></div>
+  <div class="ctl"><label>SOUND</label><input id="vol" type="range" min="0" max="100" step="1" value="0"><span class="val" id="volV">off</span></div>
+
+  <div class="pills" id="presets">
+    <button class="pill" data-preset="72">NCERT 72</button>
+    <button class="pill" data-preset="50">Athlete 50</button>
+    <button class="pill" data-preset="160">Tachy 160</button>
+  </div>
+
+  <div class="transport">
+    <button class="tbtn" id="tPrev">◀</button>
+    <span class="turn" id="turnLbl">Turn 1/4</span>
+    <button class="tbtn" id="tNext">▶</button>
+    <button class="tbtn" id="play">⏸</button>
+    <button class="tbtn" id="reset">↺</button>
+    <button class="tbtn" id="exportBtn">⤓</button>
+  </div>
+
+  <p class="cap" id="cap"></p>
+</section>
+
+<button id="vaultTab">Study Vault ✦</button>
+<aside id="vault" class="panel" aria-hidden="true">
+  <div class="vtabs">
+    <button class="vtab on" data-v="0">Mnemonic</button>
+    <button class="vtab" data-v="1">Symbols</button>
+    <button class="vtab" data-v="2">Recall</button>
+    <button id="vaultClose" class="vx" aria-label="Close vault">&times;</button>
+  </div>
+  <div class="vpane on" id="vp0">
+    <p class="key">S1 · M-T slam · S2 · A-P snap</p>
+    <p><b>S1</b> = mitral + tricuspid shut, systole starts. <b>S2</b> = aortic + pulmonary shut, systole ends. <em>P before QRS</em> — atria kick before ventricles.</p>
+    <p class="trap"><b>Trap.</b> The T wave is <b>ventricular</b> repolarization. Atrial repolarization is tiny and hides inside the QRS — it never shows as a separate wave.</p>
+    <button id="loadTrap" class="pill">Load Trap on Canvas</button>
+  </div>
+  <div class="vpane" id="vp1">
+    <ul class="dec">
+      <li><i style="background:#2B6CB0"></i><div><code>P</code> atrial depolarization — blue, just before the AV valves shut.</div></li>
+      <li><i style="background:#333B45"></i><div><code>QRS</code> ventricular depolarization — graphite spikes at systole start.</div></li>
+      <li><i style="background:#C4271D"></i><div><code>T</code> ventricular repolarization — red lane, after ejection.</div></li>
+      <li><i style="background:#1F9D55"></i><div><code>LV</code> ventricular pressure 0→120 mmHg — the green Wiggers curve.</div></li>
+      <li><i style="background:#C77700"></i><div><code>S1 / S2</code> the two closures; ticks on the cycle bar.</div></li>
+      <li><i style="background:#8A93A0"></i><div><code>60/BPM</code> the whole cycle — the grey diastole block.</div></li>
+    </ul>
+  </div>
+  <div class="vpane" id="vp2"></div>
+</aside>
+
+<script>
+"use strict";
+/* ============================================================
+   CARDIAC CYCLE · WIGGERS · LEAD-II ECG
+   state → timing model → solver → 4-pass renderer
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+function rr(c, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath(); c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+const gauss = (x, c, w) => { const d = (x - c) / w; return Math.exp(-d * d * 0.5); };
+
+/* ---------- 1. STATE ---------- */
+const state = {
+  bpm: 72,
+  volume: 0,
+  phase: 0.0,                 /* s into the cardiac cycle */
+  t: 0, flow: 0,
+  running: true,
+  currentTurn: 1,
+  drag: null, wasRunning: true, firstGrab: false,
+  valves: { mitral: 1, tricuspid: 1, aortic: 0, pulmonary: 0 },
+  challengeDone: false, trap: false, trapT: 0,
+  script: null, scriptT: 0, endAt: 0,
+  soundCount: 0, lastS1: 0, lastS2: 0,
+  ghostPhase: []
+};
+
+const T72 = 60 / 72;
+/* ---------- 2. TIMING MODEL (real physiology, sums exactly) ---------- */
+function timing(bpm){
+  bpm = bpm || state.bpm;
+  const T = 60 / bpm;
+  const n = T / T72;
+  const k = Math.pow(n, 0.80);           /* systole shortens sublinearly with rate */
+  const systole = 0.31 * k;
+  const atrial = 0.10 * k;
+  const diastole = T - systole - atrial;
+  const tA = atrial;
+  const tOpen = atrial + 0.06 * systole;
+  const tClose = atrial + systole;
+  const tRel = tClose + 0.08 * systole;
+  return { bpm, T, n, systole, atrial, diastole, tA, tOpen, tClose, tRel };
+}
+
+/* pressure curves, mmHg — piecewise, continuous, phase-clocked */
+function pressures(p, tm){
+  const { T, tA, tOpen, tClose, tRel, systole } = tm;
+  const tau = Math.max(0.06, (T - systole) * 0.35);
+  let ao;
+  if (p >= tOpen && p <= tClose){
+    const u = (p - tOpen) / (tClose - tOpen);
+    ao = u < 0.35 ? 80 + 40 * Math.sin(u / 0.35 * Math.PI / 2)
+                  : 100 + 20 * Math.cos((u - 0.35) / 0.65 * Math.PI / 2);
+  } else {
+    const since = p > tClose ? p - tClose : p + (T - tClose);
+    ao = 80 + 20 * Math.exp(-since / tau);
+  }
+  let lv;
+  if (p < tA) lv = 5 + 4.2 * (p / tA);
+  else if (p < tOpen) lv = 9.2 + (80 - 9.2) * Math.pow((p - tA) / (tOpen - tA), 2.6);
+  else if (p <= tClose) lv = ao + 2;
+  else if (p < tRel) lv = 3 + 98 * Math.exp(-(p - tClose) / (tRel - tClose) * 4.2);
+  else { const u = (p - tRel) / (T - tRel); lv = 4.5 + 0.5 * Math.pow(u, 1.4); }
+
+  let la;
+  if (p < tA) la = 5.5 + 3.0 * Math.sin(Math.PI * p / tA);
+  else if (p < tOpen) la = 5.5 + 1.2 * Math.sin(Math.PI * (p - tA) / (tOpen - tA));
+  else if (p <= tClose) la = 5.5 - 0.5 * (p - tOpen) / (tClose - tOpen);
+  else if (p < tRel) la = 5.0 + 0.5 * (p - tClose) / (tRel - tClose);
+  else { const u = (p - tRel) / (T - tRel); la = 5.5 + 2.0 * Math.sin(Math.PI * u); }
+  return { ao, lv, la };
+}
+
+/* Lead-II ECG, mV — the four waves at physiologically ordered offsets */
+function ecgAt(p, tm){
+  const { atrial, tClose, n } = tm;
+  const pP = atrial - 0.155 * n;
+  const wP = 0.026 * n;
+  const qrs = atrial + 0.006 * n;
+  const wQ = 0.0105 * n;
+  const pT = tClose + 0.02 * n;
+  const wT = 0.05 * n;
+  let v = 0;
+  v += 0.18 * gauss(p, pP, wP);
+  v += 0.18 * gauss(p, pP + tm.T, wP);
+  v += -0.11 * gauss(p, qrs - 1.7 * wQ, wQ * 0.55);
+  v += 1.18 * gauss(p, qrs, wQ * 0.8);
+  v += -0.26 * gauss(p, qrs + 2.0 * wQ, wQ * 0.62);
+  v += 0.30 * gauss(p, pT, wT);
+  return v;
+}
+function volumes(p, tm){
+  const { tA, tOpen, tClose, tRel, T } = tm;
+  let lvV, laV;
+  if (p < tA) lvV = 120 + 10 * Math.sin(Math.PI * p / tA);
+  else if (p < tOpen) lvV = 120;
+  else if (p <= tClose){ const u = (p - tOpen) / (tClose - tOpen); lvV = 120 - 70 * (0.5 - 0.5 * Math.cos(Math.PI * u)); }
+  else if (p < tRel) lvV = 50;
+  else { const u = (p - tRel) / (T - tRel); lvV = 50 + 70 * (0.5 - 0.5 * Math.cos(Math.PI * u)); }
+  if (p < tA) laV = 78 - 30 * Math.sin(Math.PI * p / tA);
+  else if (p < tRel) laV = 48 + 30 * (p - tA) / (tRel - tA);
+  else laV = 78 + 4 * Math.sin(Math.PI * (p - tRel) / (T - tRel));
+  return { lvV, laV, rvV: lvV * 0.92, raV: laV * 0.95 };
+}
+function valveTargets(p, tm){
+  const openAV = p < tm.tA || p >= tm.tRel;
+  const openSL = p >= tm.tOpen && p <= tm.tClose;
+  return { mitral: openAV ? 1 : 0, tricuspid: openAV ? 1 : 0,
+           aortic: openSL ? 1 : 0, pulmonary: openSL ? 1 : 0 };
+}
+const PHASES = (p, tm) =>
+  p < tm.tA ? "atrial systole" :
+  p < tm.tOpen ? "isovolumetric contraction" :
+  p < tm.tClose ? "ventricular ejection" :
+  p < tm.tRel ? "isovolumetric relaxation" : "ventricular filling";
+
+/* ---------- 3. SOLVER ---------- */
+const H_STEP = 1 / 180;
+function stepPhysics(s, dt){
+  const tm = timing();
+  const prev = s.phase;
+  s.phase += dt;
+  if (s.phase >= tm.T) s.phase -= tm.T;
+  if (prev < tm.tA && s.phase >= tm.tA){ s.lastS1 = s.t; thump(60, 0.16, 0.85); }
+  if (prev < tm.tClose && s.phase >= tm.tClose){ s.lastS2 = s.t; thump(92, 0.12, 0.55); }
+
+  const tgt = valveTargets(s.phase, tm);
+  const k = Math.min(1, dt * 26);
+  s.valves.mitral += (tgt.mitral - s.valves.mitral) * k;
+  s.valves.tricuspid += (tgt.tricuspid - s.valves.tricuspid) * k;
+  s.valves.aortic += (tgt.aortic - s.valves.aortic) * k;
+  s.valves.pulmonary += (tgt.pulmonary - s.valves.pulmonary) * k;
+
+  const ej = s.valves.aortic, fill = s.valves.mitral;
+  s.flow += dt * (0.25 + 2.2 * ej + 1.5 * fill);
+  if (s.script) runScriptStep(s, dt);
+  s.t += dt;
+}
+function runScript(steps){
+  state.script = steps.map(st => ({ at: st.at, fn: st.fn, fired: false }));
+  state.scriptT = 0;
+  state.endAt = steps[steps.length - 1].at + 1.5;
+}
+function runScriptStep(s, dt){
+  s.scriptT += dt;
+  for (const st of s.script) if (!st.fired && s.scriptT >= st.at){ st.fired = true; st.fn(s); }
+  if (s.scriptT > (s.endAt || 3)) s.script = null;
+}
+
+/* ---------- 4. AUDIO — Lub-Dub, off by default ---------- */
+let actx = null;
+function ensureAudio(){
+  try {
+    if (!actx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === "suspended") actx.resume();
+  } catch (_) { actx = null; }
+}
+function thump(freq, dur, amp){
+  if (!actx || state.volume <= 0) return;
+  try {
+    const t0 = actx.currentTime;
+    const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+    o.type = "sine";
+    o.frequency.setValueAtTime(freq * 1.8, t0);
+    o.frequency.exponentialRampToValueAtTime(freq, t0 + 0.05);
+    f.type = "lowpass"; f.frequency.value = 460;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.35 * amp * (state.volume / 100), t0 + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(f); f.connect(g); g.connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  } catch (_) {}
+}
+
+/* ---------- 5. CANVAS + LAYOUT ---------- */
+const cv = $("scope"), ctx = cv.getContext("2d");
+let W = 0, Hh = 0, L = null;
+let grainPat = null, hatchPat = null;
+
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; Hh = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildLayout();
+  grainPat = hatchPat = null;
+}
+function buildLayout(){
+  const LX0 = 254, RX1 = W - 30;
+  const split = LX0 + (RX1 - LX0) * 0.365;
+  const LX1 = split, RX0 = split + 26;
+  const laneA = { x: RX0, y: 108, w: RX1 - RX0, h: 356 };
+  const laneB = { x: RX0, y: laneA.y + laneA.h + 22, w: RX1 - RX0, h: 120 };
+  const laneC = { x: RX0, y: laneB.y + laneB.h + 22, w: RX1 - RX0, h: 72 };
+  const heart = { x: LX0 + 12, y: 104, w: LX1 - LX0 - 36, h: 428 };
+  const knob = { cx: LX0 + 66, cy: 618, r: 36 };
+  const bar = { x: LX0, y: 744, w: RX1 - LX0, h: 46 };
+  L = {
+    LX0, LX1, RX0, RX1, laneA, laneB, laneC, heart, knob, bar,
+    window: 2.6
+  };
+}
+const HXY = (u, v) => ({ x: L.heart.x + u * L.heart.w, y: L.heart.y + v * L.heart.h });
+
+/* ---------- 6. TEXTURES ---------- */
+function makeGrain(){
+  const c = document.createElement("canvas"); c.width = c.height = 92;
+  const g = c.getContext("2d");
+  for (let i = 0; i < 480; i++){
+    const dark = i % 3 !== 0;
+    g.fillStyle = dark ? "rgba(51,59,69," + (0.05 + Math.random() * 0.12).toFixed(3) + ")"
+                       : "rgba(255,255,255," + (0.12 + Math.random() * 0.2).toFixed(3) + ")";
+    g.fillRect(Math.random() * 92 | 0, Math.random() * 92 | 0, 1, 1);
+  }
+  return c;
+}
+function makeHatch(){
+  const c = document.createElement("canvas"); c.width = c.height = 6;
+  const g = c.getContext("2d");
+  g.strokeStyle = "rgba(51,59,69,0.5)"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(-2, 8); g.lineTo(8, -2); g.stroke();
+  return c;
+}
+const grainCv = makeGrain(), hatchCv = makeHatch();
+
+/* ---------- 7. RENDER ---------- */
+const TURN_GROUP = { 1: "heart", 2: "press", 3: "ecg", 4: "valves" };
+const alphaOf = g => (TURN_GROUP[state.currentTurn] === g ? 1 : 0.35);
+
+function draw(){
+  const tm = timing();
+  drawConsole();
+  vignette(); grainLayer();
+
+  /* PASS 2 — ghosts: 72-bpm canonical reference waveforms */
+  drawGhosts(tm, alphaOf(TURN_GROUP[state.currentTurn] === "ecg" ? "ecg" : "press"));
+
+  /* PASS 3 — additive signal glow */
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  drawGlow(tm);
+  ctx.restore();
+
+  /* PASS 4 — bodies */
+  drawHeart(tm);
+  drawLanes(tm);
+  drawTimeline(tm);
+  drawKnob(tm);
+  drawTrapOverlay(tm);
+}
+
+function drawConsole(){
+  if (!grainPat){
+    const gp = ctx.createPattern(grainCv, "repeat");
+    grainPat = gp;
+    hatchPat = ctx.createPattern(hatchCv, "repeat");
+  }
+  const g = ctx.createLinearGradient(0, 0, 0, Hh);
+  g.addColorStop(0, "#FCFBF8"); g.addColorStop(0.55, "#F8F6F1"); g.addColorStop(1, "#EFEDE6");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+
+  /* engraved frame */
+  ctx.strokeStyle = "rgba(51,59,69,0.20)"; ctx.lineWidth = 1;
+  ctx.strokeRect(9.5, 9.5, W - 19, Hh - 19);
+
+  /* header */
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(51,59,69,0.55)";
+  ctx.font = '600 9.5px "IBM Plex Mono", Consolas, monospace';
+  ctx.fillText("A N A T O M I C A L   T E L E M E T R Y", 266, 58);
+  ctx.fillStyle = "#333B45";
+  ctx.font = '600 17px "IBM Plex Sans", "Segoe UI", sans-serif';
+  ctx.fillText("Cardiac cycle — pressure, conduction & valves", 264, 80);
+
+  /* panel plates behind the lanes */
+  plate(L.laneA); plate(L.laneB); plate(L.laneC);
+  /* heart plate */
+  ctx.save();
+  ctx.fillStyle = "rgba(255,255,255,0.42)";
+  ctx.strokeStyle = "rgba(51,59,69,0.13)";
+  rr(ctx, L.heart.x - 8, L.heart.y - 8, L.heart.w + 16, L.heart.h + 16, 10);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  plateTag(L.heart.x + 4, L.heart.y + 6, "CROSS-SECTION · 4 CHAMBERS");
+  plateTag(L.laneA.x + 4, L.laneA.y + 6, "WIGGERS PRESSURES · mmHg");
+  plateTag(L.laneB.x + 4, L.laneB.y + 6, "LEAD II ECG · mV");
+  plateTag(L.laneC.x + 4, L.laneC.y + 6, "VALVE STATE");
+  plateTag(L.bar.x + 4, L.bar.y - 30, "CYCLE SPLIT · 60/BPM");
+}
+function plate(r){
+  ctx.save();
+  ctx.fillStyle = "rgba(255,255,255,0.52)";
+  ctx.strokeStyle = "rgba(51,59,69,0.14)";
+  ctx.shadowColor = "rgba(51,59,69,0.10)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+  rr(ctx, r.x - 8, r.y - 8, r.w + 16, r.h + 16, 10); ctx.fill(); ctx.restore();
+  rr(ctx, r.x - 8, r.y - 8, r.w + 16, r.h + 16, 10); ctx.stroke();
+}
+function plateTag(x, y, text){
+  ctx.save();
+  ctx.fillStyle = "rgba(51,59,69,0.62)";
+  ctx.font = '600 8.6px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "left";
+  ctx.fillText(text, x + 4, y + 10);
+  ctx.restore();
+}
+function vignette(){
+  const top = ctx.createRadialGradient(W / 2, -Hh * 0.12, 0, W / 2, -Hh * 0.12, Hh * 1.1);
+  top.addColorStop(0, "rgba(255,255,255,0.45)"); top.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = top; ctx.fillRect(0, 0, W, Hh);
+  const bot = ctx.createRadialGradient(W / 2, Hh * 1.18, 0, W / 2, Hh * 1.18, Hh * 0.92);
+  bot.addColorStop(0, "rgba(51,59,69,0.13)"); bot.addColorStop(1, "rgba(51,59,69,0)");
+  ctx.fillStyle = bot; ctx.fillRect(0, 0, W, Hh);
+}
+function grainLayer(){
+  if (!grainPat) return;
+  ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = grainPat; ctx.fillRect(0, 0, W, Hh); ctx.restore();
+}
+
+/* grid inside a lane */
+function graticule(r, nx, ny){
+  ctx.save();
+  ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+  ctx.strokeStyle = "rgba(51,59,69,0.075)"; ctx.lineWidth = 1;
+  const stepX = r.w / nx, stepY = r.h / ny;
+  for (let i = 1; i < nx; i++){ ctx.beginPath(); ctx.moveTo(r.x + i * stepX, r.y); ctx.lineTo(r.x + i * stepX, r.y + r.h); ctx.stroke(); }
+  for (let j = 1; j < ny; j++){ ctx.beginPath(); ctx.moveTo(r.x, r.y + j * stepY); ctx.lineTo(r.x + r.w, r.y + j * stepY); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(51,59,69,0.17)";
+  ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+  ctx.restore();
+}
+
+/* ---------- ghosts: the 72-bpm canonical traces ---------- */
+function drawGhosts(tm, alpha){
+  const ref = timing(72);
+  ctx.save();
+  ctx.setLineDash([3, 4]); ctx.lineWidth = 1.1; ctx.globalAlpha = 0.34 * alpha;
+  for (const lane of [L.laneA, L.laneB]){
+    ctx.beginPath(); ctx.rect(lane.x, lane.y, lane.w, lane.h); ctx.clip();
+    for (let laneIdx = 0; laneIdx < 3; laneIdx++){
+      ctx.beginPath();
+      for (let i = 0; i <= lane.w; i += 2){
+        const back = L.window * (1 - i / lane.w);
+        const p = ((state.phase - back) % ref.T + ref.T) % ref.T;
+        let val;
+        if (lane === L.laneB) val = ecgAt(p, ref);
+        else {
+          const pr = pressures(p, ref);
+          val = laneIdx === 0 ? pr.ao : laneIdx === 1 ? pr.lv : pr.la;
+        }
+        const y = lane === L.laneB
+          ? lane.y + lane.h * 0.42 - val * lane.h * 0.30
+          : lane.y + lane.h - (val / 130) * lane.h * 0.86 - 12;
+        if (i === 0) ctx.moveTo(lane.x + i, y); else ctx.lineTo(lane.x + i, y);
+      }
+      ctx.strokeStyle = lane === L.laneB ? "rgba(51,59,69,0.30)"
+        : laneIdx === 0 ? "rgba(196,39,29,0.28)" : laneIdx === 1 ? "rgba(31,157,85,0.28)" : "rgba(43,108,176,0.28)";
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- glow ---------- */
+function drawGlow(tm){
+  const inten = 0.25 + 0.75 * Math.max(state.valves.aortic, state.valves.mitral);
+  /* ECG sweep head */
+  const r = L.laneB;
+  const headY = r.y + r.h * 0.42 - ecgAt(state.phase, tm) * r.h * 0.30;
+  const gr = ctx.createRadialGradient(r.x + r.w - 2, headY, 0, r.x + r.w - 2, headY, 26);
+  gr.addColorStop(0, "rgba(31,157,85," + (0.30 * inten).toFixed(3) + ")");
+  gr.addColorStop(1, "rgba(31,157,85,0)");
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(r.x + r.w - 2, headY, 26, 0, 7); ctx.fill();
+  /* valve flash when a valve is fully open */
+  for (const k of ["aortic", "mitral"]){
+    const o = state.valves[k];
+    if (o > 0.75 && tm){ /* steady glow only */ }
+  }
+}
+
+/* ---------- heart ---------- */
+const CHAMBER = {
+  ra: { u0: 0.02, u1: 0.33, v0: 0.10, v1: 0.37, label: "RA" },
+  la: { u0: 0.67, u1: 0.98, v0: 0.10, v1: 0.37, label: "LA" },
+  rv: { u0: 0.05, u1: 0.45, v0: 0.44, v1: 0.88, label: "RV" },
+  lv: { u0: 0.55, u1: 0.96, v0: 0.42, v1: 0.94, label: "LV" }
+};
+const VALVE_POS = {
+  tricuspid: { u: 0.185, v: 0.405, w: 0.22, label: "tricuspid" },
+  mitral:    { u: 0.785, v: 0.405, w: 0.24, label: "mitral" },
+  pulmonary: { u: 0.415, v: 0.425, w: 0.10, label: "pulmonary" },
+  aortic:    { u: 0.565, v: 0.425, w: 0.10, label: "aortic" }
+};
+function chamberPath(c, box, s, teardrop){
+  const cx = (box.u0 + box.u1) / 2, cy = (box.v0 + box.v1) / 2;
+  const rx = (box.u1 - box.u0) / 2 * s, ry = (box.v1 - box.v0) / 2 * s;
+  const P = HXY(cx, cy);
+  const RW = rx * L.heart.w, RH = ry * L.heart.h;
+  c.beginPath();
+  if (teardrop){
+    c.moveTo(P.x - RW, P.y - RH * 0.86);
+    c.bezierCurveTo(P.x - RW * 1.02, P.y + RH * 0.42, P.x - RW * 0.36, P.y + RH * 0.98, P.x, P.y + RH * 1.04);
+    c.bezierCurveTo(P.x + RW * 0.42, P.y + RH * 0.96, P.x + RW * 1.02, P.y + RH * 0.30, P.x + RW, P.y - RH * 0.86);
+    c.bezierCurveTo(P.x + RW * 0.62, P.y - RH * 1.02, P.x - RW * 0.62, P.y - RH * 1.02, P.x - RW, P.y - RH * 0.86);
+  } else {
+    c.moveTo(P.x, P.y - RH);
+    c.bezierCurveTo(P.x + RW * 1.08, P.y - RH * 0.92, P.x + RW * 1.08, P.y + RH * 0.86, P.x, P.y + RH);
+    c.bezierCurveTo(P.x - RW * 1.04, P.y + RH * 0.9, P.x - RW * 1.04, P.y - RH * 0.9, P.x, P.y - RH);
+  }
+  c.closePath();
+}
+function drawHeart(tm){
+  const vol = volumes(state.phase, tm);
+  const a = alphaOf("heart");
+  ctx.save(); ctx.globalAlpha = a;
+
+  const vw = L.heart.w;
+  /* great vessels behind the chambers */
+  vessel(0.14, 0.16, 0.005, vw * 0.070, false);      /* SVC → RA */
+  vessel(0.88, 0.16, 0.005, vw * 0.070, true);       /* pulmonary veins → LA */
+  vessel(0.415, 0.44, 0.005, vw * 0.082, false);     /* pulmonary trunk */
+  vessel(0.575, 0.44, 0.005, vw * 0.090, true);      /* aorta */
+  /* arch labels */
+  ctx.fillStyle = "rgba(51,59,69,0.55)";
+  ctx.font = '600 8.6px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "center";
+  const pt = HXY(0.415, 0.012), ao = HXY(0.575, 0.012);
+  ctx.fillText("PA", pt.x, pt.y - 6);
+  ctx.fillText("AO", ao.x, ao.y - 6);
+  ctx.fillStyle = "rgba(51,59,69,0.4)";
+  ctx.font = '600 7.6px "IBM Plex Mono", Consolas, monospace';
+  ctx.fillText("SVC", HXY(0.14, 0.012).x, HXY(0.14, 0.012).y - 5);
+  ctx.fillText("PV", HXY(0.88, 0.012).x, HXY(0.88, 0.012).y - 5);
+
+  /* chambers */
+  const scaleFor = (v, lo, hi) => 0.74 + 0.34 * clamp((v - lo) / (hi - lo), 0, 1);
+  const sLV = scaleFor(vol.lvV, 50, 132);
+  const sRV = scaleFor(vol.rvV, 46, 122);
+  const sLA = scaleFor(vol.laV, 44, 82);
+  const sRA = scaleFor(vol.raV, 42, 78);
+  const fill = (box, s, tear, warm) => {
+    chamberPath(ctx, box, s, tear);
+    const P = HXY((box.u0 + box.u1) / 2, (box.v0 + box.v1) / 2);
+    const g = ctx.createRadialGradient(P.x - L.heart.w * 0.06, P.y - L.heart.h * 0.07, 4, P.x, P.y, L.heart.w * 0.22);
+    if (warm){ g.addColorStop(0, "rgba(246,224,219,0.95)"); g.addColorStop(1, "rgba(214,178,170,0.72)"); }
+    else { g.addColorStop(0, "rgba(224,234,242,0.95)"); g.addColorStop(1, "rgba(176,196,212,0.72)"); }
+    ctx.save();
+    ctx.shadowColor = "rgba(51,59,69,0.28)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(51,59,69,0.62)"; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 0.9; ctx.stroke();
+  };
+  fill(CHAMBER.ra, sRA, false, false);
+  fill(CHAMBER.la, sLA, false, true);
+  fill(CHAMBER.rv, sRV, true, false);
+  fill(CHAMBER.lv, sLV, true, true);
+
+  /* septum band */
+  const sp0 = HXY(0.46, 0.42), sp1 = HXY(0.54, 0.30);
+  ctx.fillStyle = "rgba(51,59,69,0.10)";
+  ctx.strokeStyle = "rgba(51,59,69,0.34)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(HXY(0.45, 0.42).x, HXY(0.45, 0.42).y);
+  ctx.lineTo(HXY(0.55, 0.42).x, HXY(0.55, 0.42).y);
+  ctx.lineTo(HXY(0.53, 0.90).x, HXY(0.53, 0.90).y);
+  ctx.lineTo(HXY(0.47, 0.90).x, HXY(0.47, 0.90).y);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  /* chamber monograms */
+  ctx.fillStyle = "rgba(51,59,69,0.72)";
+  ctx.font = '600 11px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "center";
+  for (const k of ["ra", "la", "rv", "lv"]){
+    const b = CHAMBER[k];
+    const P = HXY((b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2);
+    ctx.fillText(b.label, P.x, P.y + 4);
+  }
+
+  /* valves */
+  for (const key of ["tricuspid", "mitral", "aortic", "pulmonary"]){
+    drawValve(key, state.valves[key], key === "aortic" || key === "mitral");
+  }
+
+  /* flow arrows */
+  drawFlow(vol, tm);
+
+  /* valve chips + key */
+  const CHIP = { tricuspid: "T", mitral: "M", aortic: "A", pulmonary: "P" };
+  for (const key of Object.keys(CHIP)){
+    const vp = VALVE_POS[key];
+    const P = HXY(vp.u, vp.v);
+    const open = state.valves[key] > 0.5;
+    ctx.fillStyle = open ? "rgba(31,157,85,0.95)" : "rgba(196,39,29,0.92)";
+    rr(ctx, P.x - 6, P.y + 14, 12, 12, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    ctx.font = '600 8.6px "IBM Plex Mono", Consolas, monospace';
+    ctx.fillText(CHIP[key], P.x, P.y + 23);
+  }
+  ctx.fillStyle = "rgba(51,59,69,0.6)";
+  ctx.textAlign = "center";
+  ctx.font = '600 8.4px "IBM Plex Mono", Consolas, monospace';
+  ctx.fillText("T tricuspid   ·   M mitral   ·   A aortic   ·   P pulmonary", HXY(0.5, 0).x, L.heart.y + L.heart.h + 40);
+  ctx.restore();
+}
+function vessel(u, v0, v1, w, warm){
+  const a = HXY(u, v0), b = HXY(u, v1);
+  const g = ctx.createLinearGradient(a.x - w / 2, 0, a.x + w / 2, 0);
+  g.addColorStop(0, warm ? "rgba(198,150,142,0.55)" : "rgba(150,176,196,0.55)");
+  g.addColorStop(0.42, warm ? "rgba(247,233,230,0.98)" : "rgba(238,244,249,0.98)");
+  g.addColorStop(1, warm ? "rgba(198,150,142,0.55)" : "rgba(150,176,196,0.55)");
+  ctx.save();
+  ctx.shadowColor = "rgba(51,59,69,0.22)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+  ctx.fillStyle = g; ctx.fillRect(a.x - w / 2, b.y, w, a.y - b.y);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(51,59,69,0.42)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(a.x - w / 2, a.y); ctx.lineTo(a.x - w / 2, b.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(a.x + w / 2, a.y); ctx.lineTo(a.x + w / 2, b.y); ctx.stroke();
+  /* transected opening */
+  ctx.beginPath(); ctx.ellipse(a.x, b.y, w / 2, w * 0.20, 0, 0, 7);
+  ctx.fillStyle = warm ? "rgba(160,96,88,0.55)" : "rgba(110,140,164,0.55)"; ctx.fill();
+  ctx.strokeStyle = "rgba(51,59,69,0.45)"; ctx.stroke();
+}
+function drawValve(key, o, arterial){
+  const vp = VALVE_POS[key];
+  const P = HXY(vp.u, vp.v);
+  const wv = vp.w * L.heart.w;
+  const open = clamp(o, 0, 1);
+  /* annulus */
+  ctx.strokeStyle = "rgba(51,59,69,0.55)"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(P.x - wv / 2, P.y); ctx.lineTo(P.x + wv / 2, P.y); ctx.stroke();
+  /* leaflets: two hinges meeting at centre when closed, splaying when open */
+  const col = open > 0.5 ? "rgba(31,157,85,0.95)" : "rgba(196,39,29,0.9)";
+  ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  const drop = lerp(3.2, 10.5, open);
+  const spread = lerp(0, 0.46 * wv, open);
+  for (const s of [-1, 1]){
+    ctx.beginPath();
+    ctx.moveTo(P.x + s * wv / 2, P.y);
+    ctx.quadraticCurveTo(P.x + s * (wv / 2 - spread * 0.55), P.y + drop * 0.6,
+                         P.x + s * (wv / 2 - spread), P.y + drop);
+    ctx.stroke();
+  }
+  /* hinge dots */
+  ctx.fillStyle = "rgba(51,59,69,0.75)";
+  for (const s of [-1, 1]){
+    ctx.beginPath(); ctx.arc(P.x + s * wv / 2, P.y, 2.2, 0, 7); ctx.fill();
+  }
+}
+function drawFlow(vol, tm){
+  const ej = state.valves.aortic, fillV = state.valves.mitral;
+  ctx.save();
+  ctx.lineCap = "round";
+  const arrowSeg = (u0, v0, u1, v1, alpha, len) => {
+    if (alpha <= 0.02) return;
+    const A = HXY(u0, v0), B = HXY(u1, v1);
+    const ph = (state.flow * 0.9) % 1;
+    ctx.strokeStyle = "rgba(31,157,85," + (0.55 * alpha).toFixed(3) + ")";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    for (let k = 0; k < 2; k++){
+      const t = ((ph + k * 0.5) % 1);
+      const x = lerp(A.x, B.x, t), y = lerp(A.y, B.y, t);
+      const dy = B.y - A.y, dx = B.x - A.x;
+      const L2 = Math.hypot(dx, dy) || 1;
+      const ux = dx / L2, uy = dy / L2;
+      ctx.fillStyle = "rgba(31,157,85," + (0.8 * alpha).toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.moveTo(x + ux * len, y + uy * len);
+      ctx.lineTo(x - uy * len * 0.55 - ux * len * 0.2, y + ux * len * 0.55 - uy * len * 0.2);
+      ctx.lineTo(x + uy * len * 0.55 - ux * len * 0.2, y - ux * len * 0.55 - uy * len * 0.2);
+      ctx.closePath(); ctx.fill();
+    }
+  };
+  /* AV filling: atrium → ventricle */
+  arrowSeg(0.185, 0.26, 0.185, 0.55, fillV, 6);
+  arrowSeg(0.785, 0.26, 0.785, 0.58, fillV, 6);
+  /* ejection: ventricle → vessel */
+  arrowSeg(0.415, 0.66, 0.415, 0.18, ej, 6);
+  arrowSeg(0.565, 0.66, 0.565, 0.18, ej, 6);
+  ctx.restore();
+}
+
+/* ---------- traces ---------- */
+function drawLanes(tm){
+  /* lane A — pressures */
+  const A = L.laneA;
+  graticule(A, 26, 8);
+  const py = v => A.y + A.h - (v / 130) * A.h * 0.86 - 12;
+  /* mmHg ticks live outside the clip */
+  ctx.fillStyle = "rgba(51,59,69,0.42)";
+  ctx.font = '8.4px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "right";
+  for (const v of [0, 40, 80, 120]) ctx.fillText(v, A.x - 4, py(v) + 3);
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.clip();
+  const series = [
+    { key: "ao", col: "#C4271D", w: 1.9, g: "press" },
+    { key: "lv", col: "#1F9D55", w: 2.1, g: "press" },
+    { key: "la", col: "#2B6CB0", w: 1.5, g: "press", gain: 8 }
+  ];
+  for (const s of series){
+    ctx.globalAlpha = alphaOf(s.g);
+    ctx.beginPath();
+    for (let i = 0; i <= A.w; i += 2){
+      const back = L.window * (1 - i / A.w);
+      const p = ((state.phase - back) % tm.T + tm.T) % tm.T;
+      const pr = pressures(p, tm);
+      let v = s.key === "ao" ? pr.ao : s.key === "lv" ? pr.lv : pr.la;
+      if (s.gain) v = 6 + (v - 6) * s.gain;
+      const y = py(v);
+      if (i === 0) ctx.moveTo(A.x + i, y); else ctx.lineTo(A.x + i, y);
+    }
+    ctx.strokeStyle = s.col; ctx.lineWidth = s.w; ctx.lineJoin = "round"; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  /* legend chips */
+  const chips = [["aortic", "#C4271D", 0.06], ["ventricular", "#1F9D55", 0.30], ["atrial ×8", "#2B6CB0", 0.56]];
+  ctx.font = '600 9px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "left";
+  for (const [lab, col, u] of chips){
+    const x = A.x + 12 + u * A.w;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x, A.y + 24); ctx.lineTo(x + 12, A.y + 24); ctx.stroke();
+    ctx.fillStyle = "rgba(51,59,69,0.7)";
+    ctx.fillText(lab, x + 16, A.y + 27);
+  }
+  ctx.restore();
+
+  /* lane B — ECG */
+  const B = L.laneB;
+  graticule(B, 26, 3);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(B.x, B.y, B.w, B.h); ctx.clip();
+  const ey = v => B.y + B.h * 0.42 - v * B.h * 0.30;
+  ctx.globalAlpha = alphaOf("ecg");
+  ctx.beginPath();
+  for (let i = 0; i <= B.w; i += 1.5){
+    const back = L.window * (1 - i / B.w);
+    const p = ((state.phase - back) % tm.T + tm.T) % tm.T;
+    const y = ey(ecgAt(p, tm));
+    if (i === 0) ctx.moveTo(B.x + i, y); else ctx.lineTo(B.x + i, y);
+  }
+  ctx.strokeStyle = "#333B45"; ctx.lineWidth = 1.7; ctx.lineJoin = "round"; ctx.stroke();
+  /* sweep cursor */
+  ctx.strokeStyle = "rgba(31,157,85,0.8)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(B.x + B.w - 1, B.y); ctx.lineTo(B.x + B.w - 1, B.y + B.h); ctx.stroke();
+  /* baseline */
+  ctx.strokeStyle = "rgba(51,59,69,0.18)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(B.x, ey(0)); ctx.lineTo(B.x + B.w, ey(0)); ctx.stroke();
+  ctx.restore();
+
+  /* wave tags — one per cycle, at the live cycle position */
+  ctx.globalAlpha = alphaOf("ecg");
+  ctx.font = '600 8.8px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "center";
+  const tag = (label, p, col) => {
+    const back = ((state.phase - p) % tm.T + tm.T) % tm.T;
+    if (back > L.window - 0.01) return;
+    const x = B.x + B.w * (1 - back / L.window);
+    ctx.fillStyle = col;
+    ctx.fillText(label, x, B.y + 16);
+  };
+  tag("P", ((tm.tA - 0.155 * tm.n) % tm.T + tm.T) % tm.T, "rgba(43,108,176,0.94)");
+  tag("QRS", (tm.tA + 0.006 * tm.n) % tm.T, "rgba(51,59,69,0.9)");
+  tag("T", (tm.tClose + 0.02 * tm.n) % tm.T, "rgba(196,39,29,0.94)");
+  ctx.globalAlpha = 1;
+
+  /* lane C — valve strip */
+  const C = L.laneC;
+  graticule(C, 26, 4);
+  const rows = [["MITRAL", "mitral"], ["TRICUSPID", "tricuspid"], ["AORTIC", "aortic"], ["PULMONARY", "pulmonary"]];
+  ctx.save();
+  ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip();
+  ctx.globalAlpha = alphaOf("valves");
+  rows.forEach(([lab, key], ri) => {
+    const y = C.y + 10 + ri * 14;
+    ctx.fillStyle = "rgba(51,59,69,0.05)"; ctx.fillRect(C.x, y, C.w, 8);
+    /* draw runs where open */
+    let runStart = -1;
+    for (let i = 0; i <= C.w; i += 2){
+      const back = L.window * (1 - i / C.w);
+      const p = ((state.phase - back) % tm.T + tm.T) % tm.T;
+      const isOpen = valveTargets(p, tm)[key] > 0.5;
+      if (isOpen && runStart < 0) runStart = i;
+      if ((!isOpen || i >= C.w) && runStart >= 0){
+        ctx.fillStyle = "rgba(31,157,85,0.60)";
+        ctx.fillRect(C.x + runStart, y + 1, Math.max(1.5, i - runStart), 6);
+        runStart = -1;
+      }
+    }
+  });
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  /* valve names outside the clip, riding the plate margin */
+  ctx.globalAlpha = alphaOf("valves");
+  ctx.fillStyle = "rgba(51,59,69,0.62)";
+  ctx.font = '600 7.8px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "right";
+  rows.forEach(([lab], ri) => ctx.fillText(lab, C.x - 12, C.y + 17 + ri * 14));
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- cycle timeline ---------- */
+function drawTimeline(tm){
+  const b = L.bar;
+  const yRef = b.y - 4, yBar = b.y + 6;
+  const segs = [
+    { a: 0, z: tm.atrial, col: "rgba(43,108,176,0.72)", lab: "atrial", v: tm.atrial },
+    { a: tm.atrial, z: tm.tClose, col: "rgba(31,157,85,0.75)", lab: "ventricular systole", v: tm.systole },
+    { a: tm.tClose, z: tm.T, col: "rgba(138,147,160,0.60)", lab: "diastole", v: tm.diastole }
+  ];
+  const X = t => b.x + (t / tm.T) * (b.w - 4);
+  /* reference (72 bpm) thin strip */
+  const ref = timing(72);
+  let rx = b.x;
+  for (const s of [[0, ref.atrial], [ref.atrial, ref.tClose], [ref.tClose, ref.T]]){
+    const w = (s[1] - s[0]) / ref.T * (b.w - 4);
+    ctx.fillStyle = "rgba(51,59,69,0.10)";
+    ctx.fillRect(rx, yRef - 6, Math.max(1, w - 1), 4);
+    rx += w;
+  }
+  ctx.fillStyle = "rgba(51,59,69,0.42)";
+  ctx.font = '8px "IBM Plex Mono", Consolas, monospace';
+  ctx.textAlign = "right";
+  ctx.fillText("72 bpm ref", b.x + b.w, yRef - 9);
+
+  /* live bar */
+  for (const s of segs){
+    const x0 = X(s.a), x1 = X(s.z);
+    ctx.fillStyle = s.col;
+    ctx.fillRect(x0, yBar, Math.max(1.5, x1 - x0 - 1.5), 26);
+    if (x1 - x0 > 74){
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.font = '600 9px "IBM Plex Mono", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(s.lab, (x0 + x1) / 2, yBar + 11);
+      ctx.fillText(s.v.toFixed(4) + " s", (x0 + x1) / 2, yBar + 22);
+    }
+  }
+  /* hairline ticks */
+  ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1;
+  for (const s of [tm.atrial, tm.tClose]){
+    const x = X(s);
+    ctx.beginPath(); ctx.moveTo(x, yBar); ctx.lineTo(x, yBar + 26); ctx.stroke();
+  }
+  /* sound markers */
+  const snd = [[tm.atrial, "S1 · lubb"], [tm.tClose, "S2 · dubb"]];
+  ctx.textAlign = "left";
+  for (const [t, lab] of snd){
+    const x = X(t);
+    ctx.strokeStyle = "rgba(199,119,0,0.85)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, yBar - 5); ctx.lineTo(x, yBar); ctx.stroke();
+    ctx.fillStyle = "rgba(199,119,0,0.95)";
+    ctx.font = '600 8.4px "IBM Plex Mono", Consolas, monospace';
+    ctx.fillText(lab, x + 3, yBar - 7);
+  }
+  /* playhead */
+  const px = X(state.phase);
+  ctx.fillStyle = "rgba(51,59,69,0.9)";
+  ctx.beginPath(); ctx.moveTo(px, yBar - 2); ctx.lineTo(px - 4.5, yBar - 11); ctx.lineTo(px + 4.5, yBar - 11); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(51,59,69,0.55)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px, yBar + 26); ctx.lineTo(px, yBar + 32); ctx.stroke();
+
+  /* diastole-shorter alert */
+  if (tm.diastole < tm.systole){
+    ctx.fillStyle = "rgba(196,39,29,0.95)";
+    ctx.font = '600 9.4px "IBM Plex Mono", Consolas, monospace';
+    ctx.textAlign = "right";
+    ctx.fillText("diastole " + tm.diastole.toFixed(3) + " < systole " + tm.systole.toFixed(3) + " s", b.x + b.w, yBar + 40);
+  }
+}
+
+/* ---------- rate knob (drag handle #1) ---------- */
+function drawKnob(tm){
+  const k = L.knob;
+  ctx.save();
+  ctx.shadowColor = "rgba(51,59,69,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  const g = ctx.createRadialGradient(k.cx - k.r * 0.4, k.cy - k.r * 0.5, 3, k.cx, k.cy, k.r);
+  g.addColorStop(0, "#FDFCF9"); g.addColorStop(0.72, "#E7E4DB"); g.addColorStop(1, "#CFCABE");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k.cx, k.cy, k.r, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(51,59,69,0.55)"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(k.cx, k.cy, k.r, 0, 7); ctx.stroke();
+  /* scale arc */
+  ctx.strokeStyle = "rgba(51,59,69,0.22)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(k.cx, k.cy, k.r - 6, -Math.PI * 0.78, Math.PI * 0.78); ctx.stroke();
+  ctx.strokeStyle = "rgba(199,119,0,0.55)"; ctx.lineWidth = 3;
+  const t = (state.bpm - 40) / 140;
+  ctx.beginPath(); ctx.arc(k.cx, k.cy, k.r - 6, -Math.PI * 0.78, -Math.PI * 0.78 + t * Math.PI * 1.56); ctx.stroke();
+  /* pointer */
+  const ang = -Math.PI * 0.78 + t * Math.PI * 1.56 + Math.PI / 2;
+  ctx.strokeStyle = "rgba(51,59,69,0.9)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(k.cx, k.cy);
+  ctx.lineTo(k.cx + Math.cos(ang) * (k.r - 8), k.cy + Math.sin(ang) * (k.r - 8)); ctx.stroke();
+  ctx.fillStyle = "rgba(51,59,69,0.85)";
+  ctx.beginPath(); ctx.arc(k.cx, k.cy, 3, 0, 7); ctx.fill();
+  /* readout */
+  ctx.fillStyle = "#333B45"; ctx.textAlign = "center";
+  ctx.font = '600 13px "IBM Plex Mono", Consolas, monospace';
+  ctx.fillText(state.bpm, k.cx, k.cy + k.r + 22);
+  ctx.fillStyle = "rgba(51,59,69,0.5)";
+  ctx.font = '600 8.4px "IBM Plex Mono", Consolas, monospace';
+  ctx.fillText("RATE bpm", k.cx, k.cy + k.r + 36);
+  /* first-grab rings */
+  if (!state.firstGrab && !state.drag){
+    const ph = (state.t * 0.8) % 1;
+    for (const off of [0, 0.5]){
+      const q = (ph + off) % 1;
+      ctx.strokeStyle = "rgba(47,111,143," + (0.26 * (1 - q)).toFixed(3) + ")";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(k.cx, k.cy, k.r + 3 + q * 13, 0, 7); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- trap overlay ---------- */
+function drawTrapOverlay(tm){
+  if (!state.trap) return;
+  const B = L.laneB;
+  ctx.save();
+  const x = B.x + B.w * 0.5, y = B.y + B.h - 22;
+  ctx.fillStyle = "rgba(196,39,29,0.92)";
+  rr(ctx, x - 150, y - 12, 300, 22, 4); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+  ctx.font = '600 9.4px "IBM Plex Mono", Consolas, monospace';
+  ctx.fillText("T is VENTRICULAR repolarization — atrial hides in QRS", x, y + 3);
+  ctx.restore();
+}
+
+/* ---------- 8. HUD ---------- */
+function setBPM(v, fromSlider){
+  const oldT = timing().T;
+  const f = state.phase / oldT;
+  state.bpm = clamp(Math.round(v), 40, 180);
+  state.phase = f * timing().T;
+  if (elBpm && !fromSlider){ elBpm.value = state.bpm; paint(elBpm, (state.bpm - 40) / 140 * 100); }
+  if ($("bpmV")) $("bpmV").textContent = state.bpm;
+}
+const elBpm = $("bpm"), elVol = $("vol");
+function paint(el, pct){ if (el) el.style.setProperty("--pct", clamp(pct, 0, 100) + "%"); }
+if (elBpm) elBpm.addEventListener("input", () => {
+  paint(elBpm, (+elBpm.value - 40) / 140 * 100);
+  setBPM(+elBpm.value, true);
+});
+if (elVol) elVol.addEventListener("input", () => {
+  state.volume = +elVol.value;
+  paint(elVol, state.volume);
+  if ($("volV")) $("volV").textContent = state.volume === 0 ? "off" : state.volume + "%";
+  if (state.volume > 0){ ensureAudio(); thump(60, 0.14, 0.7); }
+});
+paint(elBpm, (72 - 40) / 140 * 100);
+paint(elVol, 0);
+
+const PRESETS = { 72: { bpm: 72 }, 50: { bpm: 50 }, 160: { bpm: 160 } };
+document.querySelectorAll("#presets .pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#presets .pill").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    state.trap = false;
+    setBPM(+btn.dataset.preset);
+  });
+});
+
+const CAPS = [
+  "",
+  "Four chambers, four valves. Blue = deoxygenated right side, warm = oxygenated left side.",
+  "Wiggers: pressure climbs while the valves are shut, then ejection dumps 70 mL.",
+  "P = atrial depolarization, QRS = ventricular depolarization, T = ventricular repolarization.",
+  "S1 = AV valves shut at systole. At high rate diastole collapses — filling shifts to early diastole + atrial kick."
+];
+function setTurn(n){
+  state.currentTurn = clamp(n, 1, 4);
+  if ($("turnLbl")) $("turnLbl").textContent = "Turn " + state.currentTurn + "/4";
+  if ($("cap")) $("cap").textContent = CAPS[state.currentTurn];
+}
+if ($("tPrev")) $("tPrev").addEventListener("click", () => setTurn(state.currentTurn - 1));
+if ($("tNext")) $("tNext").addEventListener("click", () => setTurn(state.currentTurn + 1));
+addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft"){ setTurn(state.currentTurn - 1); e.preventDefault(); }
+  if (e.key === "ArrowRight"){ setTurn(state.currentTurn + 1); e.preventDefault(); }
+  if (e.key === " "){ togglePlay(); e.preventDefault(); }
+});
+function togglePlay(){
+  state.running = !state.running;
+  if ($("play")) $("play").textContent = state.running ? "⏸" : "▶";
+  if (state.running) ensureAudio();
+}
+if ($("play")) $("play").addEventListener("click", togglePlay);
+if ($("reset")) $("reset").addEventListener("click", () => {
+  state.trap = false; state.script = null; state.phase = 0; state.flow = 0;
+  state.volume = 0;
+  if (elVol){ elVol.value = 0; paint(elVol, 0); }
+  if ($("volV")) $("volV").textContent = "off";
+  setBPM(72); setTurn(1);
+});
+
+/* ---------- 9. POINTER — knob + scrub cursor ---------- */
+function hitKnob(x, y){
+  return Math.hypot(x - L.knob.cx, y - L.knob.cy) < L.knob.r + 10;
+}
+function hitScrub(x, y){
+  const b = L.laneB;
+  return x > b.x - 6 && x < b.x + b.w + 8 && y > L.laneA.y - 8 && y < L.laneC.y + L.laneC.h + 8;
+}
+cv.addEventListener("pointerdown", e => {
+  if (!L) return;
+  if (vault && vault.classList.contains("open")) toggleVault(false);
+  const rect = cv.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  let mode = null;
+  if (hitKnob(x, y)) mode = "knob";
+  else if (hitScrub(x, y)) mode = "scrub";
+  if (!mode) return;
+  state.drag = mode; state.firstGrab = true;
+  state.wasRunning = state.running;
+  if (mode === "scrub") state.running = false;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  cv.classList.add("grabbing");
+  if (mode === "knob"){ /* update immediately on grab */ }
+});
+cv.addEventListener("pointermove", e => {
+  if (!L) return;
+  const rect = cv.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  if (!state.drag){
+    cv.style.cursor = (hitKnob(x, y) || hitScrub(x, y)) ? "grab" : "default";
+    return;
+  }
+  if (state.drag === "knob"){
+    const k = L.knob;
+    const t = clamp(1 - (y - (k.cy - k.r - 40)) / (2 * (k.r + 46)), 0, 1);
+    setBPM(Math.round(40 + t * 140));
+  } else {
+    const A = L.laneA, C = L.laneC;
+    const u = clamp((x - L.laneB.x) / L.laneB.w, 0, 1);
+    state.phase = (1 - u) * L.window % timing().T;
+  }
+});
+cv.addEventListener("pointerup", e => {
+  if (!state.drag) return;
+  state.drag = null;
+  try { cv.releasePointerCapture(e.pointerId); } catch (_) {}
+  cv.classList.remove("grabbing");
+  state.running = state.wasRunning;
+});
+
+/* ---------- 10. TELEMETRY + REGIME ---------- */
+let lastMsg = "";
+function updateRegime(){
+  const tm = timing();
+  const ph = PHASES(state.phase, tm);
+  const warn = tm.diastole < tm.systole;
+  const msg = ph + " · " + state.bpm + " bpm";
+  if (msg !== lastMsg){
+    const el = $("phase");
+    if (el){ el.textContent = msg; el.classList.toggle("warn", warn); }
+    lastMsg = msg;
+  }
+  /* live invariant row */
+  if ($("ivT")){
+    $("ivT").textContent = tm.T.toFixed(4) + " s";
+    $("ivA").textContent = tm.atrial.toFixed(4);
+    $("ivS").textContent = tm.systole.toFixed(4);
+    $("ivD").textContent = tm.diastole.toFixed(4);
+    $("ivSum").textContent = (tm.atrial + tm.systole + tm.diastole).toFixed(4) + " s";
+  }
+  /* prediction-first challenge */
+  if (!state.challengeDone && state.bpm >= 150 && tm.diastole < tm.systole){
+    state.challengeDone = true;
+    const c = $("challenge");
+    if (c){
+      c.classList.add("done");
+      c.innerHTML = "Found it: at " + state.bpm + " bpm diastole (" + tm.diastole.toFixed(3) +
+        " s) is shorter than systole. The heart still fills because ejection is faster, the LV empties further, and filling squeezes into early diastole — the atrial kick does the rest.";
+    }
+  }
+}
+
+/* ---------- 11. STUDY VAULT ---------- */
+const vault = $("vault");
+function toggleVault(force){
+  if (!vault) return;
+  const open = force === undefined ? !vault.classList.contains("open") : !!force;
+  vault.classList.toggle("open", open);
+  if ($("vaultTab")) $("vaultTab").classList.toggle("open", open);
+  vault.setAttribute("aria-hidden", open ? "false" : "true");
+}
+if ($("vaultTab")) $("vaultTab").addEventListener("click", () => toggleVault());
+if ($("vaultClose")) $("vaultClose").addEventListener("click", () => toggleVault(false));
+document.querySelectorAll(".vtab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".vtab").forEach(x => x.classList.remove("on"));
+  t.classList.add("on");
+  document.querySelectorAll(".vpane").forEach((p, i) => p.classList.toggle("on", i === +t.dataset.v));
+}));
+
+if ($("loadTrap")) $("loadTrap").addEventListener("click", () => {
+  document.querySelectorAll("#presets .pill").forEach(b => b.classList.remove("on"));
+  setTurn(3);
+  state.trap = false;
+  setBPM(72);
+  runScript([
+    { at: 0.05, fn: s => { s.phase = 0.0; } },
+    { at: 0.55, fn: s => { s.trap = true; s.phase = timing().tClose + 0.02 * timing().n; } }
+  ]);
+});
+
+const QUIZ = [
+  {
+    q: "S1 is heard at the instant:",
+    opts: ["AV valves snap shut", "semilunar valves snap shut", "the T wave peaks"],
+    ok: 0,
+    why: "AV closure starts systole — the low-pitch lubb. S2 is semilunar closure, higher pitch.",
+    prove: () => runScript([
+      { at: 0.02, fn: s => { s.phase = timing().tA - 0.06; } },
+      { at: 0.55, fn: s => { s.phase = timing().tA + 0.02; } },
+      { at: 1.50, fn: s => { s.phase = timing().tA + 0.10; } }
+    ])
+  },
+  {
+    q: "The T wave represents:",
+    opts: ["ventricular repolarization", "atrial repolarization", "atrial contraction"],
+    ok: 0,
+    why: "Atrial repolarization is buried inside the QRS — too small to show. Never label T as atrial.",
+    prove: () => runScript([
+      { at: 0.02, fn: s => { s.phase = 0.02; s.running = false; } },
+      { at: 0.55, fn: s => { s.trap = true; s.phase = timing().tClose + 0.02 * timing().n; } },
+      { at: 3.20, fn: s => { s.trap = false; s.running = true; } }
+    ])
+  },
+  {
+    q: "At 160 bpm, diastole is:",
+    opts: ["shorter than ventricular systole", "longer than ventricular systole", "unchanged"],
+    ok: 0,
+    why: "Systole shortens sublinearly, diastole absorbs the loss — at 160 bpm filling time collapses.",
+    prove: () => {
+      const steps = [{ at: 0.02, fn: () => setBPM(80) }];
+      for (let k = 1; k <= 20; k++) steps.push({ at: 0.1 + k * 0.07, fn: () => setBPM(80 + 4 * k) });
+      steps.push({ at: 2.4, fn: () => setTurn(4) });
+      runScript(steps);
+    }
+  }
+];
+function renderQuiz(){
+  const host = $("vp2"); if (!host) return;
+  QUIZ.forEach((item, qi) => {
+    const wrap = document.createElement("div");
+    wrap.className = "q";
+    const p = document.createElement("p");
+    p.innerHTML = (qi + 1) + ". " + item.q;
+    wrap.appendChild(p);
+    const why = document.createElement("div");
+    why.className = "why";
+    item.opts.forEach((label, oi) => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.textContent = label;
+      b.addEventListener("click", () => {
+        wrap.querySelectorAll(".opt").forEach(o => o.classList.remove("ok", "no"));
+        b.classList.add(oi === item.ok ? "ok" : "no");
+        why.textContent = item.why;
+        if (oi !== item.ok) wrap.querySelectorAll(".opt")[item.ok].classList.add("ok");
+        item.prove();
+      });
+      wrap.appendChild(b);
+    });
+    wrap.appendChild(why);
+    host.appendChild(wrap);
+  });
+}
+renderQuiz();
+
+/* ---------- 12. EXPORT LAB CARD ---------- */
+if ($("exportBtn")) $("exportBtn").addEventListener("click", () => {
+  const tm = timing();
+  const card = document.createElement("canvas");
+  const s = cv.width / W;
+  card.width = cv.width; card.height = cv.height + Math.round(104 * s);
+  const c = card.getContext("2d");
+  c.fillStyle = "#FBFAF7"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(cv, 0, Math.round(104 * s));
+  c.fillStyle = "#333B45";
+  c.font = "600 " + Math.round(20 * s) + "px 'IBM Plex Sans', sans-serif";
+  c.fillText("Cardiac cycle · Wiggers · Lead II", Math.round(28 * s), Math.round(40 * s));
+  c.fillStyle = "#1F9D55";
+  c.font = Math.round(12.5 * s) + "px 'IBM Plex Mono', monospace";
+  c.fillText("60/BPM = atrial " + tm.atrial.toFixed(4) + " + ventricular " + tm.systole.toFixed(4) +
+    " + diastole " + tm.diastole.toFixed(4) + " s", Math.round(28 * s), Math.round(64 * s));
+  c.fillStyle = "#6B737D";
+  c.fillText(state.bpm + " bpm  ·  S1 AV-close  ·  S2 semilunar-close  ·  P-QRS-T", Math.round(28 * s), Math.round(84 * s));
+  card.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = "cardiac-cycle-lab-card.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+});
+
+/* ---------- 13. FRAME LOOP ---------- */
+let last = performance.now(), acc = 0, domTick = 0;
+function frame(now){
+  const rawDt = (now - last) / 1000;
+  const dt = Math.min(rawDt, 0.05);
+  last = now;
+  if (state.running && !state.drag){
+    acc += dt;
+    let guard = 0;
+    while (acc >= H_STEP && guard++ < 14){ stepPhysics(state, H_STEP); acc -= H_STEP; }
+  } else {
+    acc = 0;
+    state.flow += Math.min(dt, 0.05) * 0.4;
+  }
+  if (++domTick % 3 === 0) updateRegime();
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* boot */
+resize();
+addEventListener("resize", resize);
+setTurn(1);
+updateRegime();
+draw();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

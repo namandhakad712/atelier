@@ -71,6 +71,14 @@ Victor split essay (inline scrubbers drive the live ODE, synchronized phase port
 **hands-on/tinkering** → open in the full-viewport sandbox with the prediction challenge front
 and center. Default: hands-on.
 
+**1b. Curriculum Persona (NCERT · JEE · NEET · ML/RL · Core Eng).**
+When the prompt or level pill signals a curriculum persona, apply
+`references/pedagogy-india-cs.md`: NCERT sign-convention alerts, JEE multi-concept coupling and
+limiting-case checks, NEET high-yield mechanisms, real ML/RL numerics (never fake training
+curves), SFD/BMD and phasor conventions. Start **every concept in layman terms** (1–2 everyday
+sentences) before any formula. A compact level pill (*Layman → NCERT/JEE → Adv/CS*) in the HUD
+recalibrates live.
+
 **2. Core Misconception Target.**
 Name the #1 mental trap (*velocity vs acceleration at apex*, *current "used up" in a resistor*,
 *eigenvectors as static lines instead of invariant directions*) and design the primary
@@ -126,6 +134,14 @@ paragraphs, zero modals, zero quiz dialogs.
 - **Prediction-first micro-challenge.** One non-blocking 1-line discovery prompt at the top
   that auto-transitions into an insight confirmation badge when the learner reaches that
   physical regime (computed threshold, same machinery as regime badges).
+- **Turn-by-Turn Visual-Synced Stepper** (`references/pedagogy-india-cs.md`): numerical
+  problems and multi-stage mechanisms split into 3–5 Turns (`◀ Turn i/N ▶` in the HUD);
+  `state.currentTurn` drives canvas spotlight (active vectors 1.0, context 0.35), equation
+  color-highlighting, and layman+math captions in lockstep — chat turns map 1:1 to canvas turns.
+- **Study Vault Drawer**: a `[Study Vault ✦]` edge tab opening a ≤ 360px drawer with 3 tabs —
+  Mnemonic & Exam Trap (with "Load Trap on Canvas" snapshot button), Symbol-to-Visual Decoder,
+  and 3-Question Active Recall that runs the sim to prove each answer. Closed by default;
+  canvas stays ≥ 82% open.
 - **Ghost trails / strobe snapshots.** Fixed wall-time intervals, bounded count, cleared on
   reset and drag-rewrite — spacing *is* velocity, crowding *is* acceleration.
 - **Banned anti-patterns.** No multiple-choice quiz popups, no multi-paragraph textbook essays
@@ -164,12 +180,14 @@ Deliver labs in chat **in the user's exact language, script, and energy** — co
 grounded, ≤ 180 words total, zero robotic openers:
 
 1. **Core intuition** (≤ 2 sentences): the mechanism in plain physical terms before symbols.
-2. **3 hands-on experiments:** exact actions tied to this lab's real handles/presets
-   ("1. Drag X… 2. Toggle Y… 3. Scrub Z…"), each with the expected percept.
+2. **Turn-by-turn visual guide** (3–4 numbered turns): map `Turn 1…N` explicitly to what
+   spotlights on the canvas when the student steps through with `◀ Turn i/N ▶`.
 3. **Governing equation** (1 clean formula): map each variable to its canvas color.
 4. **1 Socratic predict-before-you-drag question:** end by inviting the learner to predict an
    edge-case outcome, test it in the canvas, and reply with what happened — the next exchange
    starts from their observation, not a lecture.
+5. **Mnemonic / exam trick** (1 punchy bullet) when a curriculum persona is active: a memory
+   hook or sign-convention trap from the Study Vault.
 
 Never: textbook walls, repeating what the invariant readout shows, graded quizzes. "Why?"
 questions get the next experiment.
@@ -179,6 +197,7 @@ questions get the next experiment.
 | File | Read when |
 |---|---|
 | `references/cognitive-load.md` | Section B axes 1, 2, 5 — full protocol, challenge/ghost specs, calibration table |
+| `references/pedagogy-india-cs.md` | Curriculum persona active — NCERT/JEE/NEET/ML-RL/Eng conventions, stepper & vault specs |
 | `references/art-direction-systems.md` | Section B axis 4 — 8 movements, 4 topologies, type & color law, Tactile Instrument Kit, Extra-Mile catalogue |
 | `references/tier1-canvas2d.md` / `tier2-threejs.md` | Tier selected — full runnable skeleton + 4-pass renderer / IBL checklist |
 | `references/cad-sculta-bridge.md` | `cad` mode — Sculta CLI/MCP protocol + GPL boundary |
@@ -186,9 +205,9 @@ questions get the next experiment.
 | `references/gallery-hub.md` | After building — save path + gallery injector |
 | `scripts/audit-lab.mjs` | After building/critiquing — run it, fix everything it reports |
 
-Companion sub-skills: **atelier-critique** (Before|After|Why rubric auditor + P0/P1 patches) and
-**atelier-cad** (Sculta Tier 2B bridge). For critique output format, read
-`../atelier-critique/SKILL.md`.
+Companion sub-skills: **atelier-critique** (Before|After|Why rubric auditor + P0/P1 patches),
+**atelier-cad** (Sculta Tier 2B bridge), and **atelier-study** (Turn-by-Turn stepper +
+Study Vault authoring guide). For critique output format, read `../atelier-critique/SKILL.md`.
 
 ## The 15-Point Atelier Physics, Cognitive Load & Craft Rubric
 

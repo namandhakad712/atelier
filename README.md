@@ -65,13 +65,41 @@ skills folder. Three sub-skills ship together: **atelier** (build), **atelier-cr
 Real interactions recorded with Playwright + FFmpeg (drag the handle, click a preset, watch the solver answer):
 
 <p align="center">
-  <a href="examples/coulomb-field-lab.html"><img alt="Coulomb field lab demo" src="docs/demos/coulomb-field.gif" width="32%"></a>
-  <a href="examples/damped-oscillator-phase.html"><img alt="Damped oscillator demo" src="docs/demos/damped-oscillator.gif" width="32%"></a>
-  <a href="examples/vsepr-orbital-3d.html"><img alt="VSEPR 3D demo" src="docs/demos/vsepr-3d.gif" width="32%"></a>
+  <a href="examples/coulomb-field-lab.html"><img alt="Coulomb field lab demo" src="docs/demos/coulomb-field.gif" width="24%"></a>
+  <a href="examples/damped-oscillator-phase.html"><img alt="Damped oscillator demo" src="docs/demos/damped-oscillator.gif" width="24%"></a>
+  <a href="examples/vsepr-orbital-3d.html"><img alt="VSEPR 3D demo" src="docs/demos/vsepr-3d.gif" width="24%"></a>
+  <a href="examples/nernst-electrochemistry.html"><img alt="Nernst cell demo" src="docs/demos/nernst.gif" width="24%"></a>
 </p>
 <p align="center">
-  <b><a href="https://namandhakad712.github.io/atelier/">▶ Open the live interactive showcase</a></b> — pinned scroll storytelling, slop-vs-atelier drag curtain, playable labs.
+  <a href="examples/cardiac-cycle-ecg.html"><img alt="Cardiac ECG demo" src="docs/demos/cardiac.gif" width="24%"></a>
+  <a href="examples/projectile-incline-jee.html"><img alt="Projectile incline demo" src="docs/demos/projectile-incline.gif" width="24%"></a>
+  <a href="examples/snells-prism-tir-ncert.html"><img alt="Snell TIR demo" src="docs/demos/snells-tir.gif" width="24%"></a>
+  <a href="examples/neural-backprop-lab.html"><img alt="Backprop demo" src="docs/demos/backprop.gif" width="24%"></a>
 </p>
+<p align="center">
+  <a href="examples/rl-gridworld-bellman.html"><img alt="Gridworld demo" src="docs/demos/gridworld.gif" width="24%"></a>
+  <a href="examples/beam-bending-sfd-bmd.html"><img alt="Beam SFD BMD demo" src="docs/demos/beam-sfd-bmd.gif" width="24%"></a>
+  <b><a href="https://namandhakad712.github.io/atelier/">▶ Open the live interactive showcase</a></b> — persona explorer, pinned storytelling, playable labs.
+</p>
+
+## 🎓 10 gold labs — curriculum-aware
+
+Every lab ships the **Turn-by-Turn Stepper** (`◀ Turn i/N ▶` syncs canvas spotlights to the
+mentor's narration) and the **Study Vault ✦** (mnemonic + exam trap with *Load Trap on Canvas*,
+symbol decoder, 3-question active recall):
+
+| Lab | Curriculum | Aesthetic · Topology | Signature |
+|---|---|---|---|
+| [projectile-incline-jee](examples/projectile-incline-jee.html) | **JEE Main/Adv** | Drafting Blueprint · apparatus | rotated axes, trajectory envelope, α* = 45°−β/2 discovery |
+| [snells-prism-tir-ncert](examples/snells-prism-tir-ncert.html) | **NCERT 12 / JEE** | Darkroom Bench · apparatus | spectral λ→color beams, θc + TIR detector, prism dispersion |
+| [coulomb-field-lab](examples/coulomb-field-lab.html) | **NCERT 12 / JEE** | Swiss Editorial · split essay | integrated streamlines, draggable Gauss survey sphere |
+| [damped-oscillator-phase](examples/damped-oscillator-phase.html) | **JEE / Eng** | Drafting Blueprint · bento | phase spiral + envelopes, Web Audio sonification |
+| [nernst-electrochemistry](examples/nernst-electrochemistry.html) | **NEET / JEE Chem** | Archival Plate · apparatus | animated e⁻ + salt-bridge ions, live Nernst E_cell |
+| [cardiac-cycle-ecg](examples/cardiac-cycle-ecg.html) | **NEET Bio** | Instrument Console · console | Wiggers + Lead-II ECG sync, Web-Audio *lub-dub* |
+| [neural-backprop-lab](examples/neural-backprop-lab.html) | **CS ML** | Obsidian Telemetry · bento | real Float32 matmuls, ∂L/∂w pulses, honest vanishing gradients |
+| [rl-gridworld-bellman](examples/rl-gridworld-bellman.html) | **CS RL** | Swiss Editorial · grid | paint tiles, live V(s) sweeps, ε-greedy trails, γ=1 cliff trap |
+| [beam-bending-sfd-bmd](examples/beam-bending-sfd-bmd.html) | **Core Eng** | Tactile Bauhaus · stack | draggable loads, SFD/BMD sync, zero-shear M_max flag |
+| [vsepr-orbital-3d](examples/vsepr-orbital-3d.html) | **Chem** | Tactile Bauhaus · radial | sphere-constrained repulsion solver, drag-a-lobe orbit mutex |
 
 ## 🧠 How a lab is built
 

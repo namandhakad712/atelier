@@ -2,7 +2,7 @@
   "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
   "name": "atelier",
   "owner": "namandhakad712",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Studio-grade explorable STEM labs — direct-manipulation, truthful ODE solvers, bespoke art direction — for any AI agent, in any harness.",
   "homepage": "https://namandhakad712.github.io/atelier/",
   "repository": "https://github.com/namandhakad712/atelier",
@@ -27,6 +27,11 @@
       "name": "atelier-cad",
       "path": "skills/atelier-cad/SKILL.md",
       "description": "CAD bridge: external wrong-nebula/sculta CLI/MCP (GPL-safe invocation, never vendored) for watertight .glb + dimensioned .svg blueprints, embedded in a Three.js viewer with silent procedural fallback."
+    },
+    {
+      "name": "atelier-study",
+      "path": "skills/atelier-study/SKILL.md",
+      "description": "Curriculum mentor retrofit: adds the Turn-by-Turn Visual-Synced Stepper (3-5 canvas-spotlighted turns) and the Study Vault drawer (mnemonic + exam trap with Load-Trap-on-Canvas, symbol decoder, 3-question active recall) for NCERT/JEE/NEET/ML-RL labs."
     }
   ]
 }

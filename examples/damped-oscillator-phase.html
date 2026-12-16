@@ -28,7 +28,7 @@
     overflow:hidden;
   }
   .panel{border:1px solid var(--line); position:relative; background:var(--paper)}
-  #stage{grid-area:stage; border-left:none; border-top:none; border-bottom:none}
+  #stage{grid-area:stage; border-left:none; border-top:none; border-bottom:none; overflow:hidden}
   #time{grid-area:time; border-top:none; border-right:none; border-bottom:none}
   #phase{grid-area:phase; border-top:none; border-right:none; border-bottom:none}
   canvas{display:block; width:100%; height:100%; touch-action:none}
@@ -89,7 +89,7 @@
   #titleblock .inv{color:var(--teal); font-weight:600}
 
   #regime{
-    position:absolute; top:14px; right:14px; font-size:11.5px; letter-spacing:0.08em;
+    position:absolute; bottom:14px; right:14px; font-size:11.5px; letter-spacing:0.08em;
     text-transform:uppercase; color:var(--verm); border:1px solid currentColor;
     padding:4px 10px; opacity:0; transition:opacity .3s; background:var(--paper);
   }
@@ -104,6 +104,76 @@
     position:absolute; top:10px; left:12px; font-size:10.5px; letter-spacing:0.12em;
     text-transform:uppercase; color:var(--ink-soft); font-family:"IBM Plex Mono",monospace;
   }
+  /* ---- retrofit: Turn-by-Turn Stepper + Study Vault ---- */
+  #turnBox{position:absolute; left:14px; bottom:104px; max-width:430px; z-index:6;
+    display:flex; flex-direction:column; gap:5px; align-items:flex-start}
+  #turnPill{display:flex; align-items:center; gap:9px; padding:5px 12px; border:1px solid var(--ink);
+    font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:600; letter-spacing:0.05em;
+    font-variant-numeric:tabular-nums; user-select:none; background:rgba(250,251,253,0.92);
+    box-shadow:0 1px 3px rgba(0,0,0,0.12)}
+  #turnPill .tstep{cursor:pointer; padding:1px 5px; line-height:1; transition:transform .15s, color .15s}
+  #turnPill .tstep:hover{color:var(--cobalt); transform:scale(1.2)}
+  #turnCap{font-size:11px; line-height:1.5; color:var(--ink-soft); letter-spacing:0.02em;
+    background:rgba(250,251,253,0.88); padding:4px 10px; border:1px solid var(--line)}
+  #turnCap b{color:var(--cobalt); font-weight:600}
+  .tbeq .eqg{font-weight:inherit; transition:opacity .35s, color .35s}
+  .tbeq .eqg.on{color:var(--teal)}
+  .tbeq .eqg.dim{opacity:.32}
+  #titleblock.eq-e .inv{text-decoration:underline; text-underline-offset:3px}
+  #vaultTab{position:absolute; right:0; top:50%; transform:translateY(-50%);
+    writing-mode:vertical-rl; padding:14px 6px; cursor:pointer; z-index:41; user-select:none;
+    font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:600; letter-spacing:0.18em;
+    color:var(--ink); border:1px solid var(--ink); border-right:none; background:rgba(250,251,253,0.92);
+    box-shadow:0 1px 3px rgba(0,0,0,0.12);
+    transition:right .38s cubic-bezier(0.22,1,0.36,1), background .2s, color .2s, border-color .2s}
+  #vaultTab:hover{background:var(--cobalt); color:#fff; border-color:var(--cobalt)}
+  #vaultTab.shift{right:322px}
+  #vaultDrawer{position:absolute; top:0; right:0; height:100%; width:320px; z-index:40;
+    transform:translateX(103%); transition:transform .38s cubic-bezier(0.22,1,0.36,1);
+    background:rgba(250,251,253,0.96); backdrop-filter:blur(14px) saturate(150%);
+    -webkit-backdrop-filter:blur(14px) saturate(150%); border-left:1.5px solid var(--ink);
+    box-shadow:-14px 0 36px -16px rgba(0,0,0,0.28); display:flex; flex-direction:column; font-size:12.5px}
+  #vaultDrawer.open{transform:translateX(0)}
+  .vault-head{display:flex; justify-content:space-between; align-items:center;
+    padding:12px 16px; border-bottom:1.5px solid var(--ink); font-size:12px;
+    letter-spacing:0.14em; font-weight:700}
+  .vault-x{cursor:pointer; font-size:18px; line-height:1; padding:0 4px}
+  .vault-x:hover{color:var(--cobalt)}
+  .vault-tabs{display:flex; border-bottom:1px solid var(--line)}
+  .vtab{flex:1; text-align:center; padding:8px 0; cursor:pointer; font-size:11.5px;
+    letter-spacing:0.03em; color:var(--ink-soft); border-bottom:2px solid transparent}
+  .vtab:hover{color:var(--ink)}
+  .vtab.on{color:var(--ink); border-bottom-color:var(--cobalt); font-weight:600}
+  .vault-body{flex:1; overflow-y:auto; padding:14px 16px 22px}
+  .vault-pane{display:none} .vault-pane.on{display:block}
+  .v-label{font-size:10px; letter-spacing:0.16em; color:var(--ink-soft); margin:14px 0 5px;
+    text-transform:uppercase}
+  .v-label:first-child{margin-top:0}
+  .v-mnemo{border-left:2px solid var(--teal); padding:6px 12px; font-size:13px; line-height:1.55}
+  .v-trap{border:1px solid var(--line); background:rgba(213,40,27,0.06); padding:8px 12px; line-height:1.55}
+  .v-trap b{font-weight:600}
+  .v-load{margin-top:10px; width:100%; border:1px solid var(--ink); background:transparent;
+    padding:8px 0; cursor:pointer; font-family:"IBM Plex Mono",monospace; font-size:11.5px;
+    font-weight:600; letter-spacing:0.04em}
+  .v-load:hover{background:var(--ink); color:var(--paper)}
+  .v-fb{font-size:11.5px; color:var(--teal); margin-top:8px; line-height:1.5}
+  .v-row{display:flex; gap:10px; padding:9px 0; border-bottom:1px dashed var(--line); align-items:flex-start}
+  .v-row:last-child{border-bottom:none}
+  .v-sws{display:flex; gap:3px; padding-top:2px}
+  .v-sws i{width:13px; height:13px; border:1px solid var(--ink); display:block}
+  .v-sws i.dash{background:transparent !important; border-style:dashed}
+  .v-sym{font-family:"IBM Plex Mono",monospace; font-weight:600; min-width:52px}
+  .v-desc{color:var(--ink-soft); font-size:11.5px; line-height:1.5; flex:1}
+  .vq{margin:0 0 8px; line-height:1.5}
+  .v-opts{display:flex; flex-direction:column; gap:5px}
+  .v-opt{text-align:left; border:1px solid var(--line); background:#fff;
+    padding:7px 10px; cursor:pointer; font-size:12px; line-height:1.4; transition:border-color .2s}
+  .v-opt:hover{border-color:var(--ink)}
+  .v-opt.right{border-color:var(--teal); color:var(--teal); font-weight:600}
+  .v-opt.wrong{opacity:.55; text-decoration:line-through}
+  .v-recall-fb{font-size:11.5px; color:var(--ink-soft); line-height:1.5; margin-top:7px;
+    border-left:2px solid var(--line); padding-left:10px}
+  .v-recall-fb.ok{color:var(--teal); border-left-color:var(--teal)}
   @media (max-width:1100px){
     body{grid-template-columns:1fr 1fr; grid-template-rows:1fr auto auto;
       grid-template-areas:"stage stage" "time phase" "bottom bottom"}
@@ -119,9 +189,15 @@
   <div id="challenge">Challenge: find the damping where the block returns home without ever crossing zero</div>
   <div id="titleblock">
     <div class="r"><span>CONCEPT</span><b>DAMPED OSCILLATOR · SHEET 1/1</b></div>
-    <div class="r"><span>m·ẍ + c·ẋ + k·x = 0</span><b>SEMI-IMPLICIT EULER @ 240 Hz</b></div>
+    <div class="r"><span class="tbeq"><b class="eqg" data-g="m">m·ẍ</b> + <b class="eqg" data-g="c">c·ẋ</b> + <b class="eqg" data-g="k">k·x</b> = 0</span><b>SEMI-IMPLICIT EULER @ 240 Hz</b></div>
     <div class="r"><span>INVARIANT — CHECKED LIVE</span><b class="inv" id="tb-inv">E = 0.500 J</b></div>
   </div>
+  <div id="turnBox">
+    <div id="turnPill"><span class="tstep" id="turnPrev" title="Previous turn (←)">◀</span><span id="turnLabel">Turn 1/4</span><span class="tstep" id="turnNext" title="Next turn (→)">▶</span></div>
+    <div id="turnCap"></div>
+  </div>
+  <div id="vaultTab" title="Study Vault — mnemonic · trap · recall">Study Vault ✦</div>
+  <div id="vaultDrawer"></div>
 </div>
 
 <div class="panel" id="time">
@@ -164,6 +240,8 @@ const state = {
   seed: 42,
   strobes: [], strobeAcc: 0,      // ghost snapshots at fixed wall-time intervals
   challengeDone: false,
+  currentTurn: 1,                 // study retrofit: active turn of the stepper
+  recall: null,                   // study retrofit: active recall / trap animation
 };
 const HIST_MAX = 900;
 const H = 1 / 240; let acc = 0;
@@ -380,6 +458,9 @@ function drawStage(){
   const p = panels.cvStage, { ctx, W, H } = p;
   drawGrid(p);
   const y = floorY(), bx = toPx(state.x);
+  /* study retrofit: per-turn spotlight alphas (eased toward SPOT[target]) */
+  const spot = state.spot ? state.spot()
+    : { block: 1, spring: 1, damper: 1, guides: 1, fbd: 0, time: 1, phase: 1 };
 
   /* ghost strobes — spacing IS velocity, crowding IS deceleration */
   ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = "#2A3440";
@@ -397,7 +478,8 @@ function drawStage(){
   ctx.beginPath(); ctx.moveTo(70, y - 150); ctx.lineTo(70, y + 26); ctx.stroke();
   drawGround(ctx, y + 26, 70, W - 40);
 
-  /* spring */
+  /* spring — study retrofit: k spotlighted in Turn 2 */
+  ctx.save(); ctx.globalAlpha = spot.spring;
   const sy = y - 46, coils = 9, amp = 14;
   ctx.strokeStyle = "#2A3440"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(70, sy);
   for (let i = 1; i <= coils; i++){
@@ -405,8 +487,10 @@ function drawStage(){
     ctx.lineTo(px, sy + (i % 2 ? amp : -amp));
   }
   ctx.lineTo(bx, sy); ctx.stroke();
+  ctx.restore();   // study retrofit: spring spotlight alpha
 
   /* damper: cylinder fixed to wall, piston rod tracks block */
+  ctx.save(); ctx.globalAlpha = spot.damper;   // study retrofit: c spotlighted in Turn 2
   const cy = y - 12, cylW = 52;
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(70, cy); ctx.lineTo(bx + 20, cy); ctx.stroke();
@@ -429,8 +513,10 @@ function drawStage(){
     ctx.strokeStyle = `rgba(213,40,27,${0.3 - pulse * 0.2})`; ctx.lineWidth = 1.5; ctx.stroke();
   }
   ctx.beginPath(); ctx.moveTo(kx, ky - 9); ctx.lineTo(kx, ky + 9); ctx.stroke();
+  ctx.restore();   // study retrofit: damper spotlight alpha
 
   /* block — shaded: contact shadow, key-light gradient, specular rim */
+  ctx.save(); ctx.globalAlpha = spot.block;    // study retrofit: m spotlighted in Turns 1-2
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
   ctx.fillStyle = state.drag === "block" ? "#D5281B" : "#2A3440";
@@ -457,7 +543,33 @@ function drawStage(){
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(state.m.toFixed(1) + " kg", bx, y - 46);
 
+  /* study retrofit: Turn-2 FBD arrows — spring force −k·x & damping force −c·ẋ (vermilion = force) */
+  if (spot.fbd > 0.01){
+    ctx.save(); ctx.globalAlpha = spot.fbd;
+    ctx.font = "600 11px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    const drawF = (F, y0, label) => {
+      const len = Math.max(-74, Math.min(74, F * 55));
+      if (Math.abs(len) < 7) return;
+      const ux = Math.sign(len), x1 = bx + ux * Math.abs(len);
+      ctx.strokeStyle = "#D5281B"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(bx, y0); ctx.lineTo(x1, y0); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x1 + ux * 6, y0);
+      ctx.lineTo(x1 - ux * 2, y0 - 4);
+      ctx.lineTo(x1 - ux * 2, y0 + 4);
+      ctx.closePath(); ctx.fillStyle = "#D5281B"; ctx.fill();
+      ctx.fillStyle = "#D5281B";
+      ctx.fillText(label, bx + ux * (Math.abs(len) + 30), y0 - 5);
+    };
+    drawF(-state.k * state.x, y - 116, "−k·x");
+    drawF(-state.c * state.v, y - 138, "−c·ẋ");
+    ctx.restore();
+  }
+  ctx.restore();   // study retrofit: block spotlight alpha
+
   /* equilibrium + x0 guides (drafting dimension leaders) */
+  ctx.save(); ctx.globalAlpha = spot.guides;   // study retrofit: energy/frame spotlight (Turn 3)
   ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
   ctx.strokeStyle = "#0E8A78";
   ctx.beginPath(); ctx.moveTo(toPx(0), y - 120); ctx.lineTo(toPx(0), y + 26); ctx.stroke();
@@ -470,13 +582,18 @@ function drawStage(){
   ctx.fillText("x₀", toPx(state.x0) + 6, y - 106);
   ctx.fillStyle = "#0E8A78";
   ctx.fillText("equilibrium", toPx(0) + 6, y - 106);
+  ctx.restore();   // study retrofit: guides spotlight alpha
 }
 
 /* ================= RENDER: time panel ================= */
 function drawTime(){
   const p = panels.cvTime, { ctx, W, H } = p;
   drawGrid(p);
+  /* study retrofit: per-turn spotlight alphas (eased toward SPOT[target]) */
+  const spot = state.spot ? state.spot()
+    : { block: 1, spring: 1, damper: 1, guides: 1, fbd: 0, time: 1, phase: 1 };
   const mid = H * 0.55, px = t => W - (state.t - t) * (W / 8);   // 8 s window
+  ctx.save(); ctx.globalAlpha = spot.time;   // study retrofit: time-domain spotlight (Turns 3-4)
   ctx.strokeStyle = "rgba(42,52,64,0.25)"; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
   if (state.hist.length > 1){
@@ -507,6 +624,7 @@ function drawTime(){
     }
     ctx.setLineDash([]);
   }
+  ctx.restore();   // study retrofit: time-domain spotlight alpha
   ctx.fillStyle = "#6A7683"; ctx.font = "10.5px 'IBM Plex Mono', monospace";
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.fillText("−8 s", 8, H - 10);
@@ -518,7 +636,11 @@ function drawTime(){
 function drawPhase(){
   const p = panels.cvPhase, { ctx, W, H } = p;
   drawGrid(p);
+  /* study retrofit: per-turn spotlight alphas (eased toward SPOT[target]) */
+  const spot = state.spot ? state.spot()
+    : { block: 1, spring: 1, damper: 1, guides: 1, fbd: 0, time: 1, phase: 1 };
   const cx = W / 2, cy = H / 2, S = Math.min(W, H) * 0.40;
+  ctx.save(); ctx.globalAlpha = spot.phase;   // study retrofit: phase-space spotlight (Turn 3)
   ctx.strokeStyle = "rgba(42,52,64,0.25)"; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
@@ -546,6 +668,7 @@ function drawPhase(){
   ctx.fillStyle = eg; ctx.beginPath();
   ctx.arc(cx + state.x * S, cy - state.v * S * 0.7, 26, 0, 7); ctx.fill();
   ctx.restore();
+  ctx.restore();   // study retrofit: phase-space spotlight alpha
 }
 
 function drawStatic(){ drawStage(); drawTime(); drawPhase(); }
@@ -573,9 +696,246 @@ function frame(now){
   const en = energy();
   $("tb-inv").textContent = "E = " + en.E.toFixed(3) + " J";
   drawStage(); drawTime(); drawPhase();
+  if (state.recallTick) state.recallTick(dt);   // study retrofit: recall/trap animation driver
 }
 resizeAll();
 requestAnimationFrame(frame);
+
+/* ================= STUDY RETROFIT — Turn-by-Turn Stepper + Study Vault ================= */
+(function(){
+  "use strict";
+  /* ---------- Turn-by-Turn Stepper ---------- */
+  const TURNS = [
+    { cap: '<b>Setup.</b> Mass <b>m</b> hangs on a spring <b>k</b> and damper <b>c</b> — release it from <b>x₀</b> and watch the free-body response.',
+      groups: ["block", "spring", "damper"], eq: "x" },
+    { cap: '<b>Decompose.</b> Newton: <b>m·ẍ = −c·ẋ − k·x</b>. The vermilion FBD arrows are the two forces fighting the motion.',
+      groups: ["block", "spring", "damper", "fbd"], eq: "mck" },
+    { cap: '<b>Core law.</b> Energy: <b>E = ½m·ẋ² + ½k·x²</b> — the phase spiral tightens inward as damping bleeds E away.',
+      groups: ["phase", "time", "guides"], eq: "e" },
+    { cap: '<b>Edge case.</b> <b>ζ = c/2√(mk)</b> sorts every regime. Animating to critical damping (ζ = 1): fastest return with zero overshoot.',
+      groups: ["phase", "time", "block"], eq: "z" },
+  ];
+  const N_TURNS = TURNS.length;
+  /* spotlight targets per turn: active 1.0, inactive 0.35 (fbd only in Turn 2) */
+  const SPOT = [
+    { block: 1, spring: 1, damper: 1, guides: 0.35, fbd: 0, time: 0.35, phase: 0.35 },
+    { block: 1, spring: 1, damper: 1, guides: 0.35, fbd: 1, time: 0.35, phase: 0.35 },
+    { block: 0.35, spring: 0.35, damper: 0.35, guides: 1, fbd: 0, time: 1, phase: 1 },
+    { block: 1, spring: 0.35, damper: 0.35, guides: 0.35, fbd: 0, time: 1, phase: 1 },
+  ];
+  state.spotEase = { block: 1, spring: 1, damper: 1, guides: 1, fbd: 0, time: 1, phase: 1 };
+  let spotDt = 1 / 60;
+  const $ = id => document.getElementById(id);
+  function refreshTurnUI(){
+    $("turnLabel").textContent = `Turn ${state.currentTurn}/${N_TURNS}`;
+    $("turnCap").innerHTML = TURNS[state.currentTurn - 1].cap;
+    const tb = $("titleblock");
+    tb.classList.remove("eq-e");
+    /* eq → active variable groups; [] = neutral (no dim, no accent) */
+    const groups = { x: [], mck: ["m", "c", "k"], e: ["e"], z: [] }[TURNS[state.currentTurn - 1].eq];
+    tb.querySelectorAll(".eqg").forEach(g => {
+      g.classList.toggle("on", groups.includes(g.dataset.g));
+      g.classList.toggle("dim", groups.length > 0 && !groups.includes(g.dataset.g));
+    });
+    if (TURNS[state.currentTurn - 1].eq === "e") tb.classList.add("eq-e");
+  }
+  function setTurn(i){
+    state.currentTurn = Math.max(1, Math.min(N_TURNS, i));
+    if (state.currentTurn === 4 && !state.anim){    // edge-case probe → animate to critical damping
+      state.anim = { from: state.c, to: 2 * Math.sqrt(state.m * state.k), t: 0 };
+    }
+    if (state.currentTurn !== 4) state.anim = null; // leaving Turn 4 cancels the probe animation
+    refreshTurnUI();
+  }
+  $("turnPrev").addEventListener("click", () => setTurn(state.currentTurn - 1));
+  $("turnNext").addEventListener("click", () => setTurn(state.currentTurn + 1));
+  window.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (e.key === "ArrowLeft"){ setTurn(state.currentTurn - 1); e.preventDefault(); }
+    else if (e.key === "ArrowRight"){ setTurn(state.currentTurn + 1); e.preventDefault(); }
+  });
+  /* spotlight easing — called by the panel draw fns each frame */
+  state.spot = () => {
+    const e = state.spotEase, T = SPOT[state.currentTurn - 1], k = Math.min(1, 8 * spotDt);
+    for (const key in e) e[key] += (T[key] - e[key]) * k;
+    return e;
+  };
+  /* ---------- Study Vault drawer (built once at init, pooled; no per-frame DOM) ---------- */
+  const SYMBOLS = [
+    { sym: "m", sw: [["#2A3440", false]], desc: "mass — the graphite block, its kg label" },
+    { sym: "c", sw: [["#2A3440", false]], desc: "damping — the wall damper cylinder + draggable knob" },
+    { sym: "k", sw: [["#2A3440", false]], desc: "stiffness — the coiled spring" },
+    { sym: "x", sw: [["#D5281B", false]], desc: "position — vermilion tracking dot; x₀ guide in gray" },
+    { sym: "ẋ", sw: [["#2563EB", false]], desc: "velocity — cobalt trace in phase space (x, ẋ)" },
+    { sym: "E", sw: [["#0E8A78", false]], desc: "mechanical energy — teal invariant line in the title block" },
+  ];
+  const RECALL = [
+    { q: "You release the block from twice the amplitude (2x₀ instead of x₀). The period…",
+      opts: ["stays the same — SHM is isochronous", "doubles — bigger swing, longer path", "halves — more force, faster"],
+      right: 0,
+      fb: "T = 2π√(m/k) — no amplitude term. Watch the two traces: different sizes, same rhythm.",
+      start(){
+        state.recall = { mode: "amps", t: 0, phase: 0, A1: 0.55, A2: 0.25,
+          back: { m: state.m, k: state.k, c: state.c, damperC: state.damperC, x0: state.x0, x: state.x, v: state.v, t: state.t, running: state.running } };
+      } },
+    { q: "CRITICAL damping (ζ = 1) returns the block home fastest. Doubling c beyond ζ = 1 makes the return…",
+      opts: ["even faster — more damping always helps", "SLOWER — overdamped crawls home", "the same — ζ stops mattering"],
+      right: 1,
+      fb: "Overdamped: the huge −c·ẋ term glues the block down — it creeps home without oscillating. ζ = 1 is the optimum.",
+      start(){
+        state.recall = { mode: "over", t: 0, phase: 0, z1: 2 * Math.sqrt(state.m * state.k),
+          back: { m: state.m, k: state.k, c: state.c, damperC: state.damperC, x0: state.x0, x: state.x, v: state.v, t: state.t, running: state.running } };
+        state.recall.z2 = state.recall.z1 * 4;
+      } },
+    { q: "With damping on (c > 0), the mechanical energy E after one full swing is…",
+      opts: ["back to its starting value — E is conserved", "smaller — the damper turned it into heat", "larger — the spring added energy"],
+      right: 1,
+      fb: "The phase spiral only tightens: each pass converts ½m·ẋ² into heat. E strictly falls — the invariant line never rises.",
+      start(){
+        state.recall = { mode: "energy", t: 0, phase: 0,
+          back: { m: state.m, k: state.k, c: state.c, damperC: state.damperC, x0: state.x0, x: state.x, v: state.v, t: state.t, running: state.running } };
+      } },
+  ];
+  const drawer = $("vaultDrawer");
+  const rowsHtml = SYMBOLS.map(s =>
+    `<div class="v-row"><div class="v-sws">${s.sw.map(([c, dash]) =>
+      `<i class="${dash ? "dash" : ""}" style="background:${c}"></i>`).join("")}</div>` +
+    `<div class="v-sym">${s.sym}</div><div class="v-desc">${s.desc}</div></div>`).join("");
+  const recallHtml = RECALL.map((r, i) =>
+    `<div class="vq"><b>Q${i + 1}.</b> ${r.q}</div><div class="v-opts" data-q="${i}">` +
+    r.opts.map((o, j) => `<button class="v-opt" data-j="${j}">${o}</button>`).join("") +
+    `</div><div class="v-recall-fb" style="display:none"></div>`).join("");
+  drawer.innerHTML = `
+    <div class="vault-head"><span>STUDY VAULT ✦</span><span class="vault-x" title="Close">×</span></div>
+    <div class="vault-tabs">
+      <div class="vtab on" data-t="0">Mnemonic &amp; Trap</div>
+      <div class="vtab" data-t="1">Symbol Decoder</div>
+      <div class="vtab" data-t="2">Active Recall</div>
+    </div>
+    <div class="vault-body">
+      <div class="vault-pane on" data-t="0">
+        <div class="v-label">Mnemonic</div>
+        <div class="v-mnemo">“Stiff springs snap quick, heavy things lag — T = 2π√(m/k).”</div>
+        <div class="v-label">Classic exam trap</div>
+        <div class="v-trap"><b>“Bigger amplitude ⇒ longer period.”</b> — No. SHM is
+        <b>isochronous</b>: T = 2π√(m/k) has no amplitude term. The swing covers more ground
+        precisely because it moves faster at larger amplitude.</div>
+        <button class="v-load">Load trap on canvas ▸</button>
+        <div class="v-fb" style="display:none"></div>
+      </div>
+      <div class="vault-pane" data-t="1">${rowsHtml}</div>
+      <div class="vault-pane" data-t="2">${recallHtml}</div>
+    </div>`;
+  drawer.querySelectorAll(".vtab").forEach(t => t.addEventListener("click", () => {
+    drawer.querySelectorAll(".vtab").forEach(x => x.classList.toggle("on", x === t));
+    drawer.querySelectorAll(".vault-pane").forEach(p => p.classList.toggle("on", p.dataset.t === t.dataset.t));
+  }));
+  drawer.querySelector(".vault-x").addEventListener("click", () => setVault(false));
+  $("vaultTab").addEventListener("click", () => setVault(!drawer.classList.contains("open")));
+  function setVault(open){
+    drawer.classList.toggle("open", open);
+    $("vaultTab").classList.toggle("shift", open);
+  }
+  /* trap loader — deterministic snapshot (Reset reproduces it): x₀=0.55 vs 0.25, c=0 */
+  const trapFb = drawer.querySelector(".v-fb");
+  drawer.querySelector(".v-load").addEventListener("click", () => {
+    state.m = 1; state.k = 20; state.c = 0; state.damperC = 0;
+    state.x0 = 0.55; state.x = 0.55; state.v = 0; state.t = 0;
+    state.hist.length = 0; state.strobes.length = 0; state.running = true; syncPlayBtn();
+    syncSliders();
+    setTurn(1);
+    state.recall = { mode: "amps", t: 0, phase: 0, A1: 0.55, A2: 0.25,
+      back: { m: 1, k: 20, c: 0, damperC: 0, x0: 0.55, x: 0.55, v: 0, t: 0, running: true } };
+    trapFb.style.display = "block";
+    trapFb.textContent = "Loaded: c = 0, two amplitudes x₀ = 0.55 m and 0.25 m queued · watch the time panel — the zero-crossing rhythm is identical.";
+  });
+  /* recall option wiring — every answer runs a proof animation on the canvas */
+  drawer.querySelectorAll(".v-opts").forEach(box => {
+    const qi = +box.dataset.q;
+    box.querySelectorAll(".v-opt").forEach(btn => btn.addEventListener("click", () => {
+      const j = +btn.dataset.j;
+      box.querySelectorAll(".v-opt").forEach(b => {
+        b.classList.remove("right", "wrong");
+        if (+b.dataset.j === RECALL[qi].right) b.classList.add("right");
+        else if (b === btn) b.classList.add("wrong");
+      });
+      const fb = box.nextElementSibling;
+      fb.style.display = "block";
+      fb.classList.toggle("ok", j === RECALL[qi].right);
+      fb.textContent = RECALL[qi].fb;
+      RECALL[qi].start();
+    }));
+  });
+  refreshTurnUI();
+  /* recall/trap animation driver — runs inside the existing frame loop */
+  const restoreBack = R => {
+    Object.assign(state, R.back);
+    if (R.back.damperC !== undefined) state.damperC = R.back.damperC;
+    syncSliders();
+  };
+  state.recallTick = dt => {
+    spotDt = Math.min(0.05, Math.max(1 / 240, dt));   // real frame interval → spotlight easing
+    const R = state.recall;
+    /* Turn-4 critical-damping animation (also runs while idle) */
+    if (state.anim && state.currentTurn === 4){
+      state.anim.t += dt;
+      const p = Math.min(1, state.anim.t / 2.4);
+      state.c = state.anim.from + (state.anim.to - state.anim.from) * p;
+      state.damperC = state.c;
+      syncSliders();
+      if (p >= 1) state.anim = null;
+    }
+    if (!R) return;
+    R.t += dt;
+    if (R.mode === "amps"){
+      /* two releases at different amplitudes → identical period on the time panel */
+      if (R.phase === 0){
+        if (R.t === dt || R.t < dt * 1.5){            // first tick after start
+          state.m = 1; state.k = 20; state.c = 0; state.damperC = 0;
+          state.x = R.A1; state.v = 0; state.t = 0; state.hist.length = 0; state.strobes.length = 0;
+          state.running = true; syncPlayBtn(); syncSliders();
+          R.phase = 1; R.t = 0;
+        }
+      } else if (R.phase === 1 && R.t > 3.2){         // after ~1 period of A1, switch to A2
+        state.x = R.A2; state.v = 0; state.t = 0; state.hist.length = 0; state.strobes.length = 0;
+        state.running = true;
+        R.phase = 2; R.t = 0;
+      } else if (R.phase === 2 && R.t > 3.2){         // restore the learner's state
+        restoreBack(R); state.recall = null;
+      }
+    } else if (R.mode === "over"){
+      /* ζ = 1 run, then ζ ≫ 1 run: visibly slower return */
+      if (R.phase === 0){
+        if (R.t < dt * 1.5){
+          state.m = 1; state.k = 20; state.c = R.z1; state.damperC = R.z1;
+          state.x = 0.6; state.v = 0; state.t = 0; state.hist.length = 0; state.strobes.length = 0;
+          state.running = true; syncPlayBtn(); syncSliders();
+          R.phase = 1; R.t = 0;
+        }
+      } else if (R.phase === 1 && R.t > 3.5){
+        state.c = R.z2; state.damperC = R.z2;
+        state.x = 0.6; state.v = 0; state.t = 0; state.hist.length = 0; state.strobes.length = 0;
+        syncSliders();
+        R.phase = 2; R.t = 0;
+      } else if (R.phase === 2 && R.t > 3.5){
+        restoreBack(R); state.recall = null;
+      }
+    } else if (R.mode === "energy"){
+      /* release with strong damping — the invariant line visibly only falls */
+      if (R.phase === 0){
+        if (R.t < dt * 1.5){
+          state.m = 1; state.k = 20; state.c = 6; state.damperC = 6;
+          state.x = 0.7; state.v = 0; state.t = 0; state.hist.length = 0; state.strobes.length = 0;
+          state.running = true; syncPlayBtn(); syncSliders();
+          R.phase = 1; R.t = 0;
+        }
+      } else if (R.phase === 1 && R.t > 4.0){
+        restoreBack(R); state.recall = null;
+      }
+    }
+  };
+})();
 </script>
 </body>
 </html>

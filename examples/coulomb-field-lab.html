@@ -112,6 +112,80 @@
     font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums}
   .ebar .track{height:6px; background:rgba(20,20,20,0.08); margin-top:4px}
   .ebar .fill{height:100%; background:var(--test); width:50%}
+  /* ---- retrofit: Turn-by-Turn Stepper + Study Vault ---- */
+  #turnBox{position:absolute; left:22px; bottom:46px; max-width:480px; z-index:6;
+    display:flex; flex-direction:column; gap:5px; align-items:flex-start}
+  #turnPill{display:flex; align-items:center; gap:9px; padding:5px 12px;
+    border:1px solid var(--ink); font-family:"IBM Plex Mono",monospace; font-size:12px;
+    font-weight:600; letter-spacing:0.05em; font-variant-numeric:tabular-nums; user-select:none;
+    background:linear-gradient(180deg,rgba(255,255,255,0.5),rgba(255,255,255,0.08)),rgba(247,246,242,0.9);
+    backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:0 8px 22px -10px rgba(0,0,0,0.25)}
+  #turnPill .tstep{cursor:pointer; padding:1px 5px; line-height:1; transition:transform .15s, color .15s}
+  #turnPill .tstep:hover{color:var(--test); transform:scale(1.2)}
+  #turnCap{font-size:11px; line-height:1.5; color:var(--ink-soft); letter-spacing:0.02em;
+    background:rgba(247,246,242,0.85); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    padding:4px 10px; border:1px solid var(--rule)}
+  #turnCap b{color:var(--test); font-weight:600}
+  .dock .row[data-sym]{transition:opacity .35s}
+  .dock .row.dim{opacity:.32}
+  .dock .row.hot b{color:var(--test)}
+  #vaultTab{position:absolute; right:0; top:50%; transform:translateY(-50%);
+    writing-mode:vertical-rl; padding:14px 6px; cursor:pointer; z-index:41; user-select:none;
+    font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:600;
+    letter-spacing:0.18em; color:var(--ink); border:1px solid var(--ink); border-right:none;
+    background:linear-gradient(180deg,rgba(255,255,255,0.5),rgba(255,255,255,0.08)),rgba(247,246,242,0.9);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    transition:right .38s cubic-bezier(0.22,1,0.36,1), background .2s, color .2s}
+  #vaultTab:hover{background:var(--ink); color:var(--paper)}
+  #vaultTab.shift{right:340px}
+  #vaultDrawer{position:absolute; top:0; right:0; height:100%; width:340px; z-index:40;
+    transform:translateX(103%); transition:transform .38s cubic-bezier(0.22,1,0.36,1);
+    background:linear-gradient(180deg,rgba(255,255,255,0.55),rgba(255,255,255,0.1)),rgba(247,246,242,0.93);
+    backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    border-left:1px solid var(--ink); box-shadow:-18px 0 44px -18px rgba(0,0,0,0.3);
+    display:flex; flex-direction:column; font-size:12.5px}
+  #vaultDrawer.open{transform:translateX(0)}
+  .vault-head{display:flex; justify-content:space-between; align-items:center;
+    padding:12px 16px; border-bottom:1px solid var(--ink); font-size:12px;
+    letter-spacing:0.14em; font-weight:700}
+  .vault-x{cursor:pointer; font-size:18px; line-height:1; padding:0 4px}
+  .vault-x:hover{color:var(--pos)}
+  .vault-tabs{display:flex; border-bottom:1px solid var(--rule)}
+  .vtab{flex:1; text-align:center; padding:8px 0; cursor:pointer; font-size:11.5px;
+    letter-spacing:0.03em; color:var(--ink-soft); border-bottom:2px solid transparent}
+  .vtab:hover{color:var(--ink)}
+  .vtab.on{color:var(--ink); border-bottom-color:var(--test); font-weight:600}
+  .vault-body{flex:1; overflow-y:auto; padding:14px 16px 22px}
+  .vault-pane{display:none} .vault-pane.on{display:block}
+  .v-label{font-size:10px; letter-spacing:0.16em; color:var(--ink-soft); margin:14px 0 5px;
+    text-transform:uppercase}
+  .v-label:first-child{margin-top:0}
+  .v-mnemo{border-left:2px solid var(--test); padding:6px 12px; font-size:13px; line-height:1.55}
+  .v-trap{border:1px solid var(--rule); background:rgba(230,49,29,0.06); padding:8px 12px; line-height:1.55}
+  .v-trap b{font-weight:600}
+  .v-load{margin-top:10px; width:100%; border:1px solid var(--ink); background:transparent;
+    padding:8px 0; cursor:pointer; font-family:"IBM Plex Mono",monospace; font-size:11.5px;
+    font-weight:600; letter-spacing:0.04em}
+  .v-load:hover{background:var(--ink); color:var(--paper)}
+  .v-fb{font-size:11.5px; color:var(--test); margin-top:8px; line-height:1.5}
+  .v-row{display:flex; gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); align-items:flex-start}
+  .v-row:last-child{border-bottom:none}
+  .v-sws{display:flex; gap:3px; padding-top:2px}
+  .v-sws i{width:13px; height:13px; border:1px solid var(--ink); display:block}
+  .v-sws i.dash{background:transparent !important; border-style:dashed}
+  .v-sym{font-family:"IBM Plex Mono",monospace; font-weight:600; min-width:64px}
+  .v-desc{color:var(--ink-soft); font-size:11.5px; line-height:1.5; flex:1}
+  .vq{margin:0 0 8px; line-height:1.5}
+  .v-opts{display:flex; flex-direction:column; gap:5px}
+  .v-opt{text-align:left; border:1px solid var(--rule); background:rgba(255,255,255,0.4);
+    padding:7px 10px; cursor:pointer; font-size:12px; line-height:1.4; transition:border-color .2s}
+  .v-opt:hover{border-color:var(--ink)}
+  .v-opt.right{border-color:var(--test); color:var(--test); font-weight:600}
+  .v-opt.wrong{opacity:.55; text-decoration:line-through}
+  .v-recall-fb{font-size:11.5px; color:var(--ink-soft); line-height:1.5; margin-top:7px;
+    border-left:2px solid var(--rule); padding-left:10px}
+  .v-recall-fb.ok{color:var(--test); border-left-color:var(--test)}
   @media (max-width:900px){ body{grid-template-columns:1fr} #essay{display:none} }
 </style>
 </head>
@@ -151,13 +225,13 @@
   <div id="regime"></div>
   <div id="challenge">Challenge: drag the two like-charges together — find the one spot where the field cancels</div>
   <div class="dock">
-    <div class="row"><span>q₁</span><b id="d-q1">+3.0 nC</b></div>
-    <div class="row"><span>q₂</span><b id="d-q2">−3.0 nC</b></div>
-    <div class="row"><span>q test</span><b id="d-qt">+1.0 nC</b></div>
-    <div class="row"><span>U test</span><b id="d-u">—</b></div>
+    <div class="row" data-sym="q"><span>q₁</span><b id="d-q1">+3.0 nC</b></div>
+    <div class="row" data-sym="q"><span>q₂</span><b id="d-q2">−3.0 nC</b></div>
+    <div class="row" data-sym="q"><span>q test</span><b id="d-qt">+1.0 nC</b></div>
+    <div class="row" data-sym="u"><span>U test</span><b id="d-u">—</b></div>
     <hr>
-    <div class="row"><span>Φ meas / gauss</span><b id="d-flux">—</b></div>
-    <div class="row"><span>Q enclosed</span><b id="d-qenc">—</b></div>
+    <div class="row" data-sym="phi"><span>Φ meas / gauss</span><b id="d-flux">—</b></div>
+    <div class="row" data-sym="phi"><span>Q enclosed</span><b id="d-qenc">—</b></div>
     <hr>
     <div class="pills">
       <div class="pill" data-p="dipole">Dipole</div>
@@ -174,6 +248,12 @@
   </div>
   <button id="exportBtn">⤓ Export lab card</button>
   <div id="caption"><b>Fig. 1</b> — field of two point charges · arrows: E · lines: integrated streamlines · loops: equipotentials</div>
+  <div id="turnBox">
+    <div id="turnPill"><span class="tstep" id="turnPrev" title="Previous turn (←)">◀</span><span id="turnLabel">Turn 1/4</span><span class="tstep" id="turnNext" title="Next turn (→)">▶</span></div>
+    <div id="turnCap"></div>
+  </div>
+  <div id="vaultTab" title="Study Vault — mnemonic · trap · recall">Study Vault ✦</div>
+  <div id="vaultDrawer"></div>
 </section>
 
 <script>
@@ -192,6 +272,8 @@ const state = {
   strobes: [], strobeAcc: 0,   // test-charge ghost trail, fixed wall-time
   challengeDone: false,
   smoothT: 0,          // used by the arrow-liveliness easing (dt-clamped)
+  currentTurn: 1,      // study retrofit: active turn of the stepper
+  recall: null,        // study retrofit: active recall / trap animation
 };
 const FLUX_N = 720;
 
@@ -503,6 +585,9 @@ function updateChallenge(){
 
 /* ================= RENDER ================= */
 function draw(){
+  /* study retrofit: per-turn spotlight alphas (eased toward SPOT[target]) */
+  const spot = state.spotAlpha ? state.spotAlpha()
+    : { charges: 1, vectors: 1, lines: 1, equip: 1, loop: 1, test: 1, nullspot: 0 };
   ctx.clearRect(0, 0, W, H);
   /* swiss drafting grid */
   ctx.strokeStyle = "rgba(20,20,20,0.055)"; ctx.lineWidth = 1;
@@ -521,6 +606,7 @@ function draw(){
   ctx.fillRect(0, 0, W, H); ctx.restore();
 
   /* equipotentials: cool = negative, warm = positive, hairline swiss strokes */
+  ctx.save(); ctx.globalAlpha = spot.equip;   // study retrofit: turn spotlight (full in Turn 3)
   ctx.lineWidth = 1;
   ctx.strokeStyle = "rgba(29,78,216,0.34)";
   ctx.beginPath();
@@ -535,7 +621,8 @@ function draw(){
   }
   ctx.stroke();
 
-  /* streamlines */
+  /* streamlines — study retrofit: full in Turns 1-2, slightly dimmed in Turns 3-4 */
+  ctx.save(); ctx.globalAlpha = spot.lines;
   ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(20,20,20,0.55)";
   ctx.beginPath();
   for (const line of cache.lines){
@@ -563,11 +650,13 @@ function draw(){
       ctx.moveTo(hx + ux*4, hy + uy*4);
       ctx.lineTo(hx - uy*2.6 - ux*1.4, hy + ux*2.6 - uy*1.4);
       ctx.lineTo(hx + uy*2.6 - ux*1.4, hy - ux*2.6 - uy*1.4);
-      ctx.closePath(); ctx.fillStyle = `rgba(20,20,20,${0.16 + a * 0.5})`; ctx.fill();
+      ctx.closePath(); ctx.fillStyle = `rgba(20,20,20,${(0.16 + a * 0.5) * spot.vectors})`; ctx.fill();
     }
   }
+  ctx.restore();                                          // study retrofit: streamlines spotlight off
 
-  /* gauss loop */
+  /* gauss loop — study retrofit: spotlighted (α 1.0) in Turn 3, dimmed (0.35) otherwise */
+  ctx.save(); ctx.globalAlpha = spot.loop;
   ctx.setLineDash([5,5]); ctx.lineWidth = 1.2;
   ctx.strokeStyle = "rgba(20,20,20,0.5)";
   ctx.beginPath();
@@ -579,7 +668,7 @@ function draw(){
   ctx.beginPath(); ctx.rect(hx - 5, hy - 5, 10, 10); ctx.fill(); ctx.stroke();
 
   /* PASS 3 — additive energy glow around charges (weak on light theme) */
-  ctx.save();
+  ctx.save(); ctx.globalAlpha = spot.charges;   // study retrofit: charges spotlight
   ctx.globalCompositeOperation = "lighter";
   for (const c of state.charges){
     const R = chargeR(c.q) * 2.1;
@@ -588,9 +677,10 @@ function draw(){
     gg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(SX(c.x), SY(c.y), R, 0, 7); ctx.fill();
   }
-  ctx.restore();
+  ctx.restore();   // study retrofit: glow + charges spotlight alpha
 
   /* PASS 4 — tactile shaded charges with contact shadows + specular rims */
+  ctx.save(); ctx.globalAlpha = spot.charges;   // study retrofit: charges spotlight
   for (const c of state.charges){
     const R = chargeR(c.q);
     ctx.save();
@@ -611,8 +701,10 @@ function draw(){
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText((c.q > 0 ? "+" : "−") + Math.abs(c.q).toFixed(1), SX(c.x), SY(c.y));
   }
+  ctx.restore();   // study retrofit: charges spotlight alpha
 
-  /* test charge + force vector */
+  /* test charge + force vector — study retrofit: F/q_test spotlighted in Turn 2 */
+  ctx.save(); ctx.globalAlpha = spot.test;
   const f = fieldAt(state.test.x, state.test.y, -1);
   const F = { x: f.ex * state.test.q * 1e-9, y: f.ey * state.test.q * 1e-9 };
   const Fmag = Math.hypot(F.x, F.y);
@@ -638,12 +730,13 @@ function draw(){
     ctx.strokeStyle = `rgba(15,138,123,${0.3 - pulse * 0.2})`; ctx.lineWidth = 1.5; ctx.stroke();
   }
   /* ghost trail of the test charge (fixed-interval strobes teach rate-of-change) */
-  ctx.save(); ctx.globalAlpha = 0.3;
+  ctx.save(); ctx.globalAlpha = 0.3 * spot.test;
   for (const s of state.strobes){
     ctx.beginPath(); ctx.arc(SX(s.x), SY(s.y), 7, 0, 7);
     ctx.fillStyle = "#0F8A7B"; ctx.fill();
   }
   ctx.restore();
+  ctx.restore();   // study retrofit: test-charge spotlight alpha
 
   /* dock numbers */
   const U = testEnergy();
@@ -655,6 +748,23 @@ function draw(){
   document.getElementById("d-flux").textContent =
     fa.qenc !== 0 ? fa.ratio.toFixed(3) : (fa.ratio === 0 ? "0 = 0 ✓" : fa.ratio.toFixed(3));
   document.getElementById("d-qenc").textContent = (fa.qenc * 1e9).toFixed(1) + " nC";
+
+  /* study retrofit: Turn-4 null-point spotlight ring at the midpoint */
+  if (spot.nullspot > 0.01 && state.charges.length === 2){
+    const [a, b] = state.charges;
+    const pulse = (Math.sin(performance.now() / 500) + 1) / 2;
+    const mx = SX((a.x + b.x) / 2), my = SY((a.y + b.y) / 2);
+    const rr = 30 + Math.max(Math.abs(SX(a.x) - SX(b.x)), 20) * 0.4;
+    ctx.save(); ctx.globalAlpha = spot.nullspot;
+    ctx.beginPath(); ctx.arc(mx, my, rr * (0.92 + pulse * 0.08), 0, 7);
+    ctx.strokeStyle = `rgba(15,138,123,${0.55 - pulse * 0.25})`; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(15,138,123,0.9)";
+    ctx.font = "600 11px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("E ≈ 0 here?", mx, my - rr - 8);
+    ctx.restore();
+  }
 }
 function chargeR(q){ return 12 + Math.sqrt(Math.abs(q)) * 9; }
 
@@ -675,10 +785,205 @@ function frame(now){
     }
   }
   draw();
+  if (state.recallTick) state.recallTick(dt);   // study retrofit: recall/trap animation driver
   requestAnimationFrame(frame);
 }
 resize(); refreshUI(); computeFieldGeometry();
 requestAnimationFrame(frame);
+
+/* ================= STUDY RETROFIT — Turn-by-Turn Stepper + Study Vault ================= */
+(function(){
+  "use strict";
+  /* ---------- Turn-by-Turn Stepper ---------- */
+  const TURNS = [
+    { cap: '<b>Setup.</b> Two charges <b>q₁</b> and <b>q₂</b> sit on the plate — everything else (field, lines, loop) is <i>their</i> consequence.',
+      groups: ["charges"], eq: "q" },
+    { cap: '<b>Decompose.</b> <b>q_test</b> feels <b>F = q_test·E</b>; the arrow grid samples E(r) — direction Ê, length ∝ |E| at every point.',
+      groups: ["test", "vectors"], eq: "e" },
+    { cap: '<b>Core law.</b> Gauss: <b>∮ E·dA = Q_enc/ε₀</b> — the survey sphere counts only enclosed charge, at any size.',
+      groups: ["loop", "equip"], eq: "phi" },
+    { cap: '<b>Edge case.</b> For <i>like</i> charges a <b>neutral point</b> appears between them where both fields cancel — the plate is now at that setup. Probe the midpoint.',
+      groups: ["charges", "nullspot"], eq: "q" },
+  ];
+  const N_TURNS = TURNS.length;
+  /* spotlight strength targets per turn: active layers 1.0, inactive 0.35 (test: 0) */
+  const SPOT = [
+    { charges: 1, vectors: 0.35, lines: 1, equip: 0.35, loop: 0.35, test: 0, nullspot: 0 },
+    { charges: 0.35, vectors: 1, lines: 1, equip: 0.35, loop: 0.35, test: 1, nullspot: 0 },
+    { charges: 0.35, vectors: 0.35, lines: 0.6, equip: 1, loop: 1, test: 0, nullspot: 0 },
+    { charges: 1, vectors: 0.35, lines: 0.6, equip: 0.35, loop: 0.35, test: 0, nullspot: 1 },
+  ];
+  state.spotEase = { charges: 1, vectors: 1, lines: 1, equip: 1, loop: 1, test: 1, nullspot: 0 };
+  let spotDt = 1 / 60;
+  const $ = id => document.getElementById(id);
+  function refreshTurnUI(){
+    $("turnLabel").textContent = `Turn ${state.currentTurn}/${N_TURNS}`;
+    $("turnCap").innerHTML = TURNS[state.currentTurn - 1].cap;
+    const eq = TURNS[state.currentTurn - 1].eq;
+    document.querySelectorAll(".dock .row[data-sym]").forEach(r => {
+      const s = r.dataset.sym;
+      r.classList.toggle("dim", s !== eq);
+      r.querySelector("b").classList.toggle("hot", s === eq);
+    });
+  }
+  function setTurn(i){
+    state.currentTurn = Math.max(1, Math.min(N_TURNS, i));
+    if (state.currentTurn === 4){
+      /* edge-case probe: auto-nudge into the like-charge null-point configuration */
+      const [a, b] = state.charges;
+      if (a && b && a.q * b.q < 0) b.q = a.q;
+      if (a && b && Math.hypot(a.x - b.x, a.y - b.y) > 3.4){
+        a.x = -0.8; b.x = 0.8; a.y = b.y = 0;
+      }
+      state.dirty = true; refreshUI();
+    }
+    refreshTurnUI();
+  }
+  $("turnPrev").addEventListener("click", () => setTurn(state.currentTurn - 1));
+  $("turnNext").addEventListener("click", () => setTurn(state.currentTurn + 1));
+  window.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (e.key === "ArrowLeft"){ setTurn(state.currentTurn - 1); e.preventDefault(); }
+    else if (e.key === "ArrowRight"){ setTurn(state.currentTurn + 1); e.preventDefault(); }
+  });
+  /* spotlight easing — called by draw() each frame; returns the eased layer alphas */
+  state.spotAlpha = () => {
+    const e = state.spotEase, T = SPOT[state.currentTurn - 1], k = Math.min(1, 8 * spotDt);
+    for (const key in e) e[key] += (T[key] - e[key]) * k;
+    return e;
+  };
+  /* ---------- Study Vault drawer (built once at init, pooled; no per-frame DOM) ---------- */
+  const SYMBOLS = [
+    { sym: "E", sw: [["#6B6862", false]], desc: "field vector — the gray arrow grid; direction Ê, length ∝ |E|" },
+    { sym: "qᵢ", sw: [["#E6311D", false], ["#1D4ED8", false]], desc: "source charges — vermilion (+) / cobalt (−) spheres" },
+    { sym: "r", sw: [["#0F8A7B", false]], desc: "separation — the teal test charge samples E at its own r" },
+    { sym: "∮E·dA", sw: [["#141414", true]], desc: "Gauss flux — the dashed survey sphere you drag and resize" },
+  ];
+  const RECALL = [
+    { q: "You double one charge. At the same point, the field strength E…",
+      opts: ["doubles — E ∝ q", "halves — E ∝ 1/q", "is unchanged — distance rules"],
+      right: 0,
+      fb: "E is linear in the source charge: E = kq/r², so 2q ⇒ 2E at the same r.",
+      start(){
+        const A = state.charges.map(c => ({ ...c }));
+        const B = A.map(c => ({ ...c }));
+        B[0].q = A[0].q * 2;
+        state.recall = { t: 0, mode: "eq", phase: 0, testA: A, testB: B };
+      } },
+    { q: "For two equal OPPOSITE charges, the field exactly halfway between them is…",
+      opts: ["zero — the charges cancel", "double one charge's field — they add", "pointing sideways only"],
+      right: 1,
+      fb: "On the midline both fields point the SAME way (from + toward −): they add, E = 2kq/d². Zero needs LIKE charges.",
+      start(){
+        state.recall = { t: 0, mode: "probe", phase: 0 };
+      } },
+    { q: "A closed survey sphere encloses NO charge. The net flux through it is…",
+      opts: ["small but never exactly zero", "exactly zero — every line in must leave", "infinite near the rim"],
+      right: 1,
+      fb: "Field lines have no sinks in empty space: what enters must leave, so ∮E·dA = 0/ε₀ = 0 exactly.",
+      start(){
+        state.recall = { t: 0, mode: "probe", phase: 0, empty: true };
+      } },
+  ];
+  const drawer = $("vaultDrawer");
+  const rowsHtml = SYMBOLS.map(s =>
+    `<div class="v-row"><div class="v-sws">${s.sw.map(([c, dash]) =>
+      `<i class="${dash ? "dash" : ""}" style="background:${c}"></i>`).join("")}</div>` +
+    `<div class="v-sym">${s.sym}</div><div class="v-desc">${s.desc}</div></div>`).join("");
+  const recallHtml = RECALL.map((r, i) =>
+    `<div class="vq"><b>Q${i + 1}.</b> ${r.q}</div><div class="v-opts" data-q="${i}">` +
+    r.opts.map((o, j) => `<button class="v-opt" data-j="${j}">${o}</button>`).join("") +
+    `</div><div class="v-recall-fb" style="display:none"></div>`).join("");
+  drawer.innerHTML = `
+    <div class="vault-head"><span>STUDY VAULT ✦</span><span class="vault-x" title="Close">×</span></div>
+    <div class="vault-tabs">
+      <div class="vtab on" data-t="0">Mnemonic &amp; Trap</div>
+      <div class="vtab" data-t="1">Symbol Decoder</div>
+      <div class="vtab" data-t="2">Active Recall</div>
+    </div>
+    <div class="vault-body">
+      <div class="vault-pane on" data-t="0">
+        <div class="v-label">Mnemonic</div>
+        <div class="v-mnemo">“Like repels, unlike attracts — field lines never cross.”</div>
+        <div class="v-label">Classic exam trap</div>
+        <div class="v-trap"><b>“There is always a neutral point between two charges.”</b> — No.
+        Between OPPOSITE charges the fields add up (no null). A null point between two charges
+        exists only for <b>LIKE</b> charges, where both fields fight to a draw.</div>
+        <button class="v-load">Load trap on canvas ▸</button>
+        <div class="v-fb" style="display:none"></div>
+      </div>
+      <div class="vault-pane" data-t="1">${rowsHtml}</div>
+      <div class="vault-pane" data-t="2">${recallHtml}</div>
+    </div>`;
+  drawer.querySelectorAll(".vtab").forEach(t => t.addEventListener("click", () => {
+    drawer.querySelectorAll(".vtab").forEach(x => x.classList.toggle("on", x === t));
+    drawer.querySelectorAll(".vault-pane").forEach(p => p.classList.toggle("on", p.dataset.t === t.dataset.t));
+  }));
+  drawer.querySelector(".vault-x").addEventListener("click", () => setVault(false));
+  $("vaultTab").addEventListener("click", () => setVault(!drawer.classList.contains("open")));
+  function setVault(open){
+    drawer.classList.toggle("open", open);
+    $("vaultTab").classList.toggle("shift", open);
+  }
+  /* trap loader — deterministic snapshot (Reset reproduces it) */
+  const trapFb = drawer.querySelector(".v-fb");
+  drawer.querySelector(".v-load").addEventListener("click", () => {
+    state.charges = [{ q: 3, x: -0.8, y: 0 }, { q: 3, x: 0.8, y: 0 }];
+    state.test = { q: 1, x: 0, y: -1.4 };
+    state.loop = { cx: 0, cy: 0, r: 1.05 };
+    state.dirty = true;
+    setTurn(4); refreshUI();
+    trapFb.style.display = "block";
+    trapFb.textContent = "Loaded: two +3.0 nC charges at ±0.8 · Turn 4. Drag them together — the null badge fires at the exact midpoint.";
+  });
+  /* recall option wiring — every answer runs a proof animation on the canvas */
+  drawer.querySelectorAll(".v-opts").forEach(box => {
+    const qi = +box.dataset.q;
+    box.querySelectorAll(".v-opt").forEach(btn => btn.addEventListener("click", () => {
+      const j = +btn.dataset.j;
+      box.querySelectorAll(".v-opt").forEach(b => {
+        b.classList.remove("right", "wrong");
+        if (+b.dataset.j === RECALL[qi].right) b.classList.add("right");
+        else if (b === btn) b.classList.add("wrong");
+      });
+      const fb = box.nextElementSibling;
+      fb.style.display = "block";
+      fb.classList.toggle("ok", j === RECALL[qi].right);
+      fb.textContent = RECALL[qi].fb;
+      RECALL[qi].start();
+    }));
+  });
+  refreshTurnUI();
+  /* recall/trap animation driver — runs inside the existing frame loop */
+  state.recallTick = dt => {
+    spotDt = Math.min(0.05, Math.max(1 / 240, dt));   // real frame interval → spotlight easing
+    const R = state.recall; if (!R) return;
+    R.t += dt;
+    if (R.mode === "eq"){
+      if (R.phase === 0 && R.t > 1.6){          // scenario B swaps in: same layout, doubled q₁
+        R.phase = 1; R.t = 0;
+        state.charges = R.testB.map(c => ({ ...c }));
+        state.dirty = true; refreshUI();
+      } else if (R.phase === 1 && R.t > 3.2){   // restore the learner's layout
+        state.charges = R.testA.map(c => ({ ...c }));
+        state.dirty = true; refreshUI();
+        state.recall = null;
+      }
+    } else if (R.mode === "probe"){
+      if (R.phase === 0 && R.t > 1.0){
+        R.phase = 1; R.t = 0;
+        state.charges = R.empty
+          ? [{ q: 3, x: -1.9, y: 0 }]                                    // sphere on an empty patch
+          : [{ q: 3, x: -1.6, y: 0 }, { q: -3, x: 1.6, y: 0 }];          // opposite pair: no null
+        state.dirty = true; refreshUI();
+      } else if (R.phase === 1 && R.t > 3.0){
+        state.recall = null;
+      }
+    }
+  };
+  refreshTurnUI();
+})();
 </script>
 </body>
 </html>

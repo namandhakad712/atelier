@@ -1,6 +1,6 @@
 {
   "name": "atelier",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Studio-grade explorable STEM labs — direct-manipulation handles, truthful ODE solvers, bespoke per-concept art direction, Tactile Instrument Kit UI, Export Lab Card PNG, and a mechanical audit rig. Turns any K-12/engineering/college concept into a zero-build 60fps single-file HTML lab.",
   "author": {
     "name": "namandhakad712"
@@ -12,6 +12,7 @@
   "skills": [
     "./skills/atelier/SKILL.md",
     "./skills/atelier-critique/SKILL.md",
-    "./skills/atelier-cad/SKILL.md"
+    "./skills/atelier-cad/SKILL.md",
+    "./skills/atelier-study/SKILL.md"
   ]
 }

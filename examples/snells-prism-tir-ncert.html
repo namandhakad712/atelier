@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refraction, Prism &amp; TIR — NCERT/JEE Optics | atelier</title>
+<!-- Art Direction: Darkroom Optical Bench (anodized charcoal #0B0F17, spectral emission colors,
+     frosted glass HUD). Turn stepper (4) + Study Vault + Export card. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --obsidian:#0B0F17; --panel:rgba(255,255,255,0.06); --line:rgba(255,255,255,0.12);
+    --ink:#E8ECF3; --soft:#8B97AB; --mint:#7CE8B5; --ice:#9BD1FF; --amber:#FFB454;
+    --font-d:"Newsreader",Georgia,serif; --font-m:"JetBrains Mono",Consolas,monospace;
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:var(--font-d);background:var(--obsidian);color:var(--ink)}
+  .mono{font-family:var(--font-m);font-variant-numeric:tabular-nums}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #cv.dragging{cursor:grabbing}
+  .glass{background:rgba(255,255,255,0.05);backdrop-filter:blur(16px) saturate(160%);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 12px 32px -8px rgba(0,0,0,0.5)}
+  #hud{position:fixed;top:16px;left:16px;width:250px;padding:12px 14px;font-size:12.5px}
+  #hud h1{font-size:17px;font-weight:600;letter-spacing:.01em;margin-bottom:2px}
+  #hud .sub{color:var(--soft);font-size:11px;font-family:var(--font-m);margin-bottom:8px}
+  .ctl{display:flex;align-items:center;gap:7px;margin:5px 0}
+  .ctl label{width:52px;color:var(--soft);font-size:11px;font-family:var(--font-m)}
+  .ctl .val{width:44px;text-align:right;font:600 11px var(--font-m);font-variant-numeric:tabular-nums}
+  input[type="range"]{-webkit-appearance:none;appearance:none;flex:1;height:20px;background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--ice) var(--pct,50%),rgba(255,255,255,0.16) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.4)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;
+    border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 18%,#1A2233 60%);
+    border:1.5px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,0.5),inset 0 1px 1px rgba(255,255,255,0.25)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(255,255,255,0.16)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--ice)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#1A2233;border:1.5px solid var(--ink)}
+  .pills{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:rgba(255,255,255,0.04);border-radius:999px;
+    padding:4px 10px;font:600 10.5px var(--font-m);cursor:pointer;color:var(--ink);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  .pill:hover{transform:translateY(-1px);border-color:var(--ice)}
+  .pill.on{background:var(--ice);color:#0B0F17;border-color:var(--ice)}
+  #challenge{position:fixed;top:16px;left:50%;transform:translateX(-50%);max-width:46%;padding:6px 16px;
+    border-radius:999px;font-size:12px;text-align:center;background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(16px);border:1px solid rgba(155,209,255,0.35);color:var(--ice);transition:all .3s}
+  #challenge.done{border-color:rgba(124,232,181,0.5);color:var(--mint)}
+  #regime{position:fixed;top:56px;right:16px;padding:5px 12px;border-radius:999px;font:600 11.5px var(--font-m);
+    color:var(--amber);border:1px solid rgba(255,180,84,0.4);opacity:0;transition:opacity .3s;pointer-events:none}
+  #turnbar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+    padding:8px 12px;max-width:min(780px,74vw);font-size:12px}
+  #caption{color:var(--ink);line-height:1.35;font-size:12px}
+  #exportBtn{position:fixed;top:16px;right:16px}
+  #vaultTab{position:fixed;right:0;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;
+    padding:12px 6px;border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;
+    background:rgba(255,255,255,0.05);backdrop-filter:blur(16px);cursor:pointer;
+    font:600 11.5px var(--font-m);letter-spacing:.06em;z-index:8}
+  #vault{position:fixed;top:0;right:0;height:100%;width:min(360px,92vw);z-index:9;
+    background:rgba(13,18,28,0.97);backdrop-filter:blur(16px) saturate(160%);
+    border-left:1px solid var(--line);box-shadow:-14px 0 40px -18px rgba(0,0,0,0.6);
+    transform:translateX(105%);transition:transform .32s cubic-bezier(0.22,1,0.36,1);
+    display:flex;flex-direction:column;font-size:12.5px}
+  #vault.open{transform:none}
+  #vault .head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+  #vault .head b{font-size:15px}
+  #vault .tabs{display:flex;gap:4px;padding:0 12px 8px}
+  #vault .tab{flex:1;padding:6px 4px;border:1px solid var(--line);border-radius:8px;cursor:pointer;
+    font:600 10.5px var(--font-m);text-align:center;background:transparent;color:var(--ink)}
+  #vault .tab.on{background:var(--ice);color:#0B0F17;border-color:var(--ice)}
+  #vault .body{flex:1;overflow-y:auto;padding:6px 16px 20px;line-height:1.55;color:var(--ink)}
+  #vault .body p{margin-bottom:10px}
+  #vault .body button{display:inline-block;margin:4px 4px 8px 0;padding:6px 10px;border-radius:8px;
+    border:1px solid var(--ink);background:transparent;cursor:pointer;font:600 11px var(--font-m);color:var(--ink)}
+  #vault .body button:hover{background:var(--ice);color:#0B0F17}
+  #vault .fb{color:var(--mint);font-size:11.5px;min-height:16px}
+  #vault .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--ink);flex:none}
+  #closeVault{background:none;border:none;font-size:18px;cursor:pointer;color:var(--soft)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="challenge">Challenge · drag the beam past the critical angle until the refracted ray vanishes</div>
+<button id="exportBtn" class="pill">⤓ Export card</button>
+<div id="regime"></div>
+<div id="hud" class="glass">
+  <h1>Refraction · Prism · TIR</h1>
+  <div class="sub">NCERT / JEE · Darkroom Bench · 02</div>
+  <div class="ctl"><label>n₁</label><input id="sN1" type="range" min="100" max="200" step="1" value="150"><span class="val" id="vN1">1.50</span></div>
+  <div class="ctl"><label>n₂</label><input id="sN2" type="range" min="100" max="250" step="1" value="100"><span class="val" id="vN2">1.00</span></div>
+  <div class="ctl"><label>λ</label><input id="sLam" type="range" min="400" max="700" step="5" value="550"><span class="val" id="vLam">550 nm</span></div>
+  <div class="pills">
+    <div class="pill" data-p="ncert">NCERT air-glass</div>
+    <div class="pill" data-p="tir">TIR θ=θc</div>
+    <div class="pill" data-p="prism">Prism dispersion</div>
+  </div>
+  <div class="pills">
+    <div class="pill" id="beamLock">Beam: drag handle</div>
+  </div>
+</div>
+<div id="turnbar" class="glass">
+  <button class="pill" id="tPrev">◀</button>
+  <span id="turnLbl" class="mono num">Turn 1/4</span>
+  <button class="pill" id="tNext">▶</button>
+  <span id="caption"></span>
+</div>
+<button id="vaultTab">Study Vault ✦</button>
+<aside id="vault" aria-label="Study Vault">
+  <div class="head"><b>Study Vault ✦</b><button id="closeVault">×</button></div>
+  <div class="tabs"><div class="tab on" data-t="trap">Trap</div><div class="tab" data-t="dec">Decoder</div><div class="tab" data-t="rec">Recall</div></div>
+  <div class="body" id="vaultBody"></div>
+</aside>
+
+<script>
+"use strict";
+/* ================= STATE ================= */
+const state = {
+  n1: 1.50, n2: 1.00, lambda: 550,
+  theta1: 35 * Math.PI / 180,          // incidence from normal
+  prismMode: false,
+  prismAngle: 60 * Math.PI / 180,
+  beamTrail: [],                        // ghost history of recent incidence angles
+  drag: null,
+  turn: 1, challengeDone: false, regimeText: ""
+};
+function wl2rgb(nm){
+  let r=0,g=0,b=0;
+  if (nm<440){ r=-(nm-440)/60; b=1; }
+  else if (nm<490){ g=(nm-440)/50; b=1; }
+  else if (nm<510){ g=1; b=-(nm-510)/20; }
+  else if (nm<580){ r=(nm-510)/70; g=1; }
+  else if (nm<645){ r=1; g=-(nm-645)/65; }
+  else { r=1; }
+  return `rgb(${r*255|0},${g*255|0},${b*255|0})`;
+}
+function thetaC(){ return Math.asin(Math.min(1, state.n2 / state.n1)); }
+function tir(){ return state.n1 > state.n2 && state.theta1 >= thetaC(); }
+function snellT(){ const s = state.n1 / state.n2 * Math.sin(state.theta1); return s > 1 ? null : Math.asin(s); }
+
+/* ================= CANVAS ================= */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W = 0, Hh = 0, grainPattern = null;
+const grain = document.createElement("canvas"); grain.width = grain.height = 90;
+{ const g = grain.getContext("2d");
+  for (let i = 0; i < 360; i++){
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? "200,215,255" : "255,255,255"},${(Math.random()*0.5+0.1).toFixed(2)})`;
+    g.fillRect(Math.random()*90, Math.random()*90, 1, 1);
+  }
+}
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; Hh = innerHeight;
+  cv.width = W * dpr; cv.height = Hh * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+/* interface geometry: horizontal line at 62% height; origin at 42% width */
+function iface(){ return { ox: W * 0.42, oy: Hh * 0.62, len: Math.max(W, Hh) }; }
+
+/* ================= INTERACTION ================= */
+function evPt(e){ const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function beamHandle(ifc){
+  const L = 150;
+  return { x: ifc.ox - L * Math.sin(state.theta1), y: ifc.oy - L * Math.cos(state.theta1) };
+}
+cv.addEventListener("pointerdown", e => {
+  const p = evPt(e), ifc = iface(), h = beamHandle(ifc);
+  if (Math.hypot(p.x - h.x, p.y - h.y) < 28){ state.drag = "beam"; }
+  if (state.drag){ cv.setPointerCapture(e.pointerId); cv.classList.add("dragging"); }
+});
+cv.addEventListener("pointermove", e => {
+  const p = evPt(e), ifc = iface();
+  if (!state.drag){ cv.style.cursor = "grab"; return; }
+  let ang = Math.atan2(p.x - ifc.ox, ifc.oy - p.y);       // from normal
+  state.theta1 = Math.max(0, Math.min(Math.PI / 2 - 0.02, Math.abs(ang)));
+  state.theta1 = ang < 0 ? -state.theta1 : state.theta1;
+  state.beamTrail.push(state.theta1);
+  if (state.beamTrail.length > 24) state.beamTrail.shift();
+});
+cv.addEventListener("pointerup", e => {
+  if (!state.drag) return;
+  state.drag = null; cv.classList.remove("dragging");
+  try{ cv.releasePointerCapture(e.pointerId); }catch(_){}
+});
+
+/* ================= HUD ================= */
+const $ = id => document.getElementById(id);
+function bind(id, key, scale, fmt){
+  const el = $(id);
+  el.addEventListener("input", () => {
+    state[key] = +el.value / scale;
+    el.style.setProperty("--pct", ((+el.value - el.min) / (el.max - el.min) * 100) + "%");
+    $(id.replace("s","v")).textContent = fmt(state[key]);
+  });
+  el.style.setProperty("--pct", ((+el.value - el.min) / (el.max - el.min) * 100) + "%");
+}
+bind("sN1","n1",100,v=>v.toFixed(2));
+bind("sN2","n2",100,v=>v.toFixed(2));
+bind("sLam","lambda",1,v=>v.toFixed(0)+" nm");
+const PRESETS = {
+  ncert: () => { state.n1 = 1.50; state.n2 = 1.00; state.prismMode = false; state.theta1 = 35 * Math.PI/180; },
+  tir:   () => { state.n1 = 1.50; state.n2 = 1.00; state.prismMode = false; state.theta1 = thetaC() + 0.003; },
+  prism: () => { state.prismMode = true; state.n1 = 1.52; state.n2 = 1.00; },
+};
+document.querySelectorAll(".pill[data-p]").forEach(p => p.addEventListener("click", () => {
+  PRESETS[p.dataset.p]();
+  document.querySelectorAll(".pill[data-p]").forEach(x => x.classList.toggle("on", x === p));
+  syncHud();
+}));
+function syncHud(){
+  $("sN1").value = state.n1 * 100; $("vN1").textContent = state.n1.toFixed(2);
+  $("sN2").value = state.n2 * 100; $("vN2").textContent = state.n2.toFixed(2);
+  [["sN1"],["sN2"],["sLam"]].forEach(([s]) => {
+    const el = $(s); el.style.setProperty("--pct", ((+el.value - el.min)/(el.max - el.min)*100)+"%");
+  });
+}
+
+/* ================= TURNS ================= */
+const CAPTIONS = [
+  "Turn 1 · Light crosses a boundary between two transparent materials — the normal is our measuring stick.",
+  "Turn 2 · Snell's law: n₁·sinθ₁ = n₂·sinθ₂. Watch the angles breathe as you drag.",
+  "Turn 3 · Going dense→rare, past θc = arcsin(n₂/n₁) the ray can't leave — total internal reflection.",
+  "Turn 4 · A prism bends each colour by a different amount — blue more than red. Edge case: grazing incidence."
+];
+function setTurn(i){
+  state.turn = Math.max(1, Math.min(4, i));
+  $("turnLbl").textContent = "Turn " + state.turn + "/4";
+  $("caption").textContent = CAPTIONS[state.turn - 1];
+}
+$("tPrev").addEventListener("click", () => setTurn(state.turn - 1));
+$("tNext").addEventListener("click", () => setTurn(state.turn + 1));
+addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") setTurn(state.turn - 1);
+  if (e.key === "ArrowRight") setTurn(state.turn + 1);
+});
+
+/* ================= RENDER ================= */
+function draw(){
+  const ifc = iface();
+  ctx.clearRect(0, 0, W, Hh);
+
+  /* PASS 1 — obsidian base + vignette + grain */
+  ctx.fillStyle = "#0B0F17"; ctx.fillRect(0, 0, W, Hh);
+  const vg = ctx.createRadialGradient(W/2, Hh*0.4, 0, W/2, Hh*0.4, Hh*0.9);
+  vg.addColorStop(0, "rgba(60,80,120,0.10)"); vg.addColorStop(1, "rgba(0,0,0,0.25)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Hh);
+  if (!grainPattern) grainPattern = ctx.createPattern(grain, "repeat");
+  ctx.save(); ctx.globalAlpha = 0.05; ctx.fillStyle = grainPattern; ctx.fillRect(0,0,W,Hh); ctx.restore();
+
+  /* media fill: lower half n2 tint */
+  ctx.fillStyle = `rgba(155,209,255,${0.03 + state.n2 * 0.02})`;
+  ctx.fillRect(0, ifc.oy, W, Hh - ifc.oy);
+  ctx.fillStyle = `rgba(155,209,255,${0.03 + state.n1 * 0.02})`;
+  ctx.fillRect(0, 0, W, ifc.oy);
+
+  const turn = state.turn;
+  const aRays = (turn === 1 || turn === 2 || turn === 3) ? 1 : 0.5;
+  const aAng = (turn === 2 || turn === 3) ? 1 : 0.4;
+
+  /* interface line + normal */
+  ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, ifc.oy); ctx.lineTo(W, ifc.oy); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.setLineDash([6,6]);
+  ctx.beginPath(); ctx.moveTo(ifc.ox, 0); ctx.lineTo(ifc.ox, Hh); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.fillText("n₁ = " + state.n1.toFixed(2), 20, ifc.oy - 14);
+  ctx.fillText("n₂ = " + state.n2.toFixed(2), 20, ifc.oy + 20);
+
+  const beamCol = wl2rgb(state.lambda);
+  const t1 = Math.abs(state.theta1), sgn = Math.sign(state.theta1 || 1);
+
+  /* incident ray (from handle to origin) — additive light */
+  const h = beamHandle(ifc);
+  /* ghost trail of recent beam positions (fading history) */
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  state.beamTrail.forEach((th, i) => {
+    ctx.globalAlpha = 0.10 * (i + 1) / state.beamTrail.length;
+    ctx.strokeStyle = beamCol; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(ifc.ox, ifc.oy);
+    ctx.lineTo(ifc.ox - 150 * Math.sin(th), ifc.oy - 150 * Math.cos(th)); ctx.stroke();
+  });
+  ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = beamCol; ctx.lineWidth = 2.6; ctx.globalAlpha = aRays;
+  ctx.shadowColor = beamCol; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(ifc.ox, ifc.oy); ctx.stroke();
+  ctx.restore();
+
+  /* refracted ray */
+  const tt = snellT();
+  const rayLen = Math.max(W, Hh) * 0.7;
+  if (tt !== null && !tir()){
+    const rx = ifc.ox + rayLen * Math.sin(tt) * sgn, ry = ifc.oy + rayLen * Math.cos(tt);
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = beamCol; ctx.lineWidth = 2.2; ctx.globalAlpha = aRays * 0.92;
+    ctx.shadowColor = beamCol; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(ifc.ox, ifc.oy); ctx.lineTo(rx, ry); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "rgba(232,236,243,0.75)"; ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.fillText("θ₂ = " + (tt * 180 / Math.PI).toFixed(1) + "°", rx + 10 * sgn, ry - 8);
+  }
+
+  /* reflected ray */
+  const rfx = ifc.ox + rayLen * Math.sin(t1) * sgn * -1, rfy = ifc.oy - rayLen * Math.cos(t1);
+  const fres = tir() ? 1 : Math.min(1, 0.15 + Math.pow((state.n1 * Math.cos(t1) - state.n2 * Math.cos(tt ?? 0)) /
+    (state.n1 * Math.cos(t1) + state.n2 * Math.cos(tt ?? 0)), 2));
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = beamCol; ctx.lineWidth = 1 + fres * 2.4; ctx.globalAlpha = aRays * (0.25 + fres * 0.6);
+  ctx.shadowColor = beamCol; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.moveTo(ifc.ox, ifc.oy); ctx.lineTo(rfx, rfy); ctx.stroke(); ctx.restore();
+
+  /* angle arcs + labels (turn 2/3 spotlight) */
+  ctx.save(); ctx.globalAlpha = aAng;
+  ctx.strokeStyle = "rgba(255,180,84,0.85)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(ifc.ox, ifc.oy, 56, -Math.PI/2 - t1 * sgn, -Math.PI/2, sgn < 0);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,180,84,0.95)"; ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.fillText("θ₁ = " + (t1 * 180/Math.PI).toFixed(1) + "°", ifc.ox + 12 * sgn, ifc.oy - 66);
+  if (state.n1 > state.n2){
+    const tc = thetaC();
+    ctx.strokeStyle = "rgba(124,232,181,0.5)"; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.arc(ifc.ox, ifc.oy, 78, -Math.PI/2 - tc * sgn, -Math.PI/2, sgn < 0);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(124,232,181,0.9)";
+    ctx.fillText("θc = " + (tc*180/Math.PI).toFixed(1) + "°", ifc.ox + 34 * sgn, ifc.oy - 96);
+  }
+  ctx.restore();
+
+  /* evanescent hint in TIR */
+  if (tir()){
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25;
+    const eg = ctx.createLinearGradient(ifc.ox, ifc.oy, ifc.ox, ifc.oy + 60);
+    eg.addColorStop(0, beamCol); eg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = eg;
+    for (let k = -3; k <= 3; k++){
+      const xx = ifc.ox + k * 46;
+      ctx.fillRect(xx - 14, ifc.oy, 28, 34);
+    }
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,180,84,0.95)"; ctx.font = "600 12px 'JetBrains Mono', monospace";
+    ctx.fillText("TOTAL INTERNAL REFLECTION", W/2 - 110, ifc.oy + 78);
+  }
+
+  /* beam handle */
+  ctx.save(); ctx.shadowColor = beamCol; ctx.shadowBlur = 12;
+  ctx.fillStyle = "#1A2233"; ctx.strokeStyle = beamCol; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(h.x, h.y, 9, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  const pulse = (Math.sin(performance.now()/300)+1)/2;
+  ctx.strokeStyle = beamCol; ctx.globalAlpha = 0.3 - pulse*0.2; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(h.x, h.y, 14 + pulse*8, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+
+  /* PRISM MODE: dispersive triangle */
+  if (state.prismMode){
+    const pcx = W * 0.62, pcy = ifc.oy - 10, pr = 170;
+    const apex = [pcx, pcy - pr * 0.72], bl = [pcx - pr * 0.62, pcy + pr * 0.5], br = [pcx + pr * 0.62, pcy + pr * 0.5];
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(apex[0], apex[1]); ctx.lineTo(bl[0], bl[1]); ctx.lineTo(br[0], br[1]); ctx.closePath();
+    ctx.fillStyle = "rgba(155,209,255,0.06)"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    /* dispersion fan: blue bends most */
+    const angles = [450, 532, 650].map(nm => {
+      const n = state.n1 + (450 - nm) * 0.012;              // crude normal dispersion
+      const dev = (n - 1) * state.prismAngle - state.prismAngle / 2 + Math.PI;
+      return { nm, col: wl2rgb(nm), dev };
+    });
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    angles.forEach(a => {
+      ctx.strokeStyle = a.col; ctx.lineWidth = 2; ctx.shadowColor = a.col; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(pcx, pcy);
+      ctx.lineTo(pcx + Math.cos(a.dev - 0.35) * 260, pcy + Math.sin(a.dev - 0.35) * 260);
+      ctx.stroke();
+    });
+    ctx.restore();
+    ctx.fillStyle = "rgba(232,236,243,0.8)"; ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.fillText("dispersion: n(450) > n(650) → blue deviates more", pcx - 150, pcy + pr * 0.5 + 26);
+  }
+
+  /* invariant readout */
+  ctx.save(); ctx.fillStyle = "rgba(232,236,243,0.9)"; ctx.font = "600 12px 'JetBrains Mono', monospace";
+  const inv = (state.n1 * Math.sin(t1)).toFixed(4) + " = n₁·sinθ₁" ;
+  ctx.fillText(tir() ? "TIR — no refracted ray exists (Snell would need sinθ₂ > 1)" :
+    `n₁·sinθ₁ = ${(state.n1*Math.sin(t1)).toFixed(4)}  =  n₂·sinθ₂ = ${(state.n2*(tt??0)).toFixed(4)}`,
+    20, Hh - 20);
+  ctx.restore();
+
+  /* regime + challenge */
+  state.regimeText = tir() ? "TIR · θ₁ > θc" : (Math.abs(t1 - thetaC()) < 0.01 ? "at critical angle" : "");
+  $("regime").textContent = state.regimeText;
+  $("regime").style.opacity = state.regimeText ? 1 : 0;
+  if (!state.challengeDone && tir()){
+    state.challengeDone = true;
+    $("challenge").textContent = "Found it · beyond θc the ray cannot leave the dense medium";
+    $("challenge").classList.add("done");
+  }
+}
+
+/* ================= STUDY VAULT ================= */
+const VAULT = {
+  trap: () => `
+    <p><b>Mnemonic.</b> “Dense to rare, light stays there.”</p>
+    <p><b>Trap.</b> Applying Snell's law past the critical angle — sinθ₂ would exceed 1: no refracted
+    ray exists. Also θc exists only going dense→rare.</p>
+    <button id="loadTrap">Load Trap on Canvas</button>
+    <div class="fb" id="trapFb"></div>`,
+  dec: () => `
+    <div class="row"><span class="sw" style="background:#9BD1FF"></span><b>beam</b> — drag the circle handle</div>
+    <div class="row"><span class="sw" style="background:#FFB454"></span><b>θ₁</b> — amber arc at the interface</div>
+    <div class="row"><span class="sw" style="background:#7CE8B5"></span><b>θc</b> — green dashed arc (only when n₁&gt;n₂)</div>
+    <div class="row"><span class="sw" style="background:rgba(155,209,255,0.5)"></span><b>n₁/n₂</b> — media tint bands</div>`,
+  rec: () => `
+    <p><b>Q1.</b> θ₁ = θc. The refracted ray grazes…</p>
+    <button data-q="q1" data-o="90">along the interface (θ₂ = 90°)</button><button data-q="q1" data-o="0">back along the normal</button>
+    <div class="fb" id="fbq1"></div>
+    <p><b>Q2.</b> Blue light bends…</p>
+    <button data-q="q2" data-o="more">more than red</button><button data-q="q2" data-o="less">less than red</button>
+    <div class="fb" id="fbq2"></div>
+    <p><b>Q3.</b> TIR can happen going rare→dense?</p>
+    <button data-q="q3" data-o="no">never</button><button data-q="q3" data-o="yes">yes</button>
+    <div class="fb" id="fbq3"></div>`
+};
+let vaultTab = "trap";
+function renderVault(){
+  $("vaultBody").innerHTML = VAULT[vaultTab]();
+  if (vaultTab === "trap"){
+    $("loadTrap").addEventListener("click", () => {
+      state.n1 = 1.5; state.n2 = 1.0; state.theta1 = 40 * Math.PI/180; state.prismMode = false;
+      syncHud();
+      $("trapFb").textContent = "θ₁ = 40° < θc = 41.8° — just short. Nudge the handle past it.";
+    });
+  } else if (vaultTab === "rec"){
+    $("vaultBody").querySelectorAll("button[data-q]").forEach(b => b.addEventListener("click", () => {
+      const q = b.dataset.q;
+      if (q === "q1"){ state.n1 = 1.5; state.n2 = 1.0; state.theta1 = thetaC(); syncHud();
+        $("fbq1").textContent = "At θc the refracted ray skims the surface: θ₂ = 90°."; }
+      if (q === "q2"){ state.prismMode = true; syncHud();
+        $("fbq2").textContent = "Watch the fan: blue deviates more (n bigger at short λ)."; }
+      if (q === "q3"){ state.n1 = 1.0; state.n2 = 1.5; state.theta1 = 44.9 * Math.PI/180; syncHud();
+        $("fbq3").textContent = "Rare→dense always refracts inward — θc needs n₁ > n₂."; }
+    }));
+  }
+}
+$("vaultTab").addEventListener("click", () => {
+  $("vault").classList.toggle("open");
+  if ($("vault").classList.contains("open")) renderVault();
+});
+$("closeVault").addEventListener("click", () => $("vault").classList.remove("open"));
+document.querySelectorAll("#vault .tab").forEach(t => t.addEventListener("click", () => {
+  vaultTab = t.dataset.t;
+  document.querySelectorAll("#vault .tab").forEach(x => x.classList.toggle("on", x === t));
+  renderVault();
+}));
+
+/* ================= EXPORT CARD ================= */
+$("exportBtn").addEventListener("click", () => {
+  const card = document.createElement("canvas");
+  card.width = cv.width; card.height = cv.height + 120;
+  const c = card.getContext("2d");
+  c.fillStyle = "#0B0F17"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(cv, 0, 120);
+  c.fillStyle = "#E8ECF3"; c.font = "600 30px Newsreader, Georgia, serif";
+  c.fillText("Refraction, Prism & TIR — atelier", 36, 56);
+  c.fillStyle = "#7CE8B5"; c.font = "17px 'JetBrains Mono', monospace";
+  c.fillText(`θ₁=${(Math.abs(state.theta1)*180/Math.PI).toFixed(1)}°  θc=${state.n1>state.n2?(thetaC()*180/Math.PI).toFixed(1)+"°":"—"}  n₁=${state.n1.toFixed(2)} n₂=${state.n2.toFixed(2)}  λ=${state.lambda}nm`, 36, 94);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+});
+
+/* ================= LOOP ================= */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last)/1000, 0.05);   // keep the clamp invariant even though static
+  last = now;
+  draw();
+}
+setTurn(1); syncHud();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -329,39 +329,56 @@ if (!reduced){
     ease: "power3.inOut", yoyo: true, repeat: 1 });
 })();
 
-/* ---- Act IV: gallery (examples + visual-labs) ---- */
+/* ---- Act IV: gallery (10 gold labs) ---- */
 const LABS = [
-  { title: "Coulomb Field Lab", subject: "physics", tier: 1, img: "example-swiss-coulomb.png",
-    href: "../examples/coulomb-field-lab.html",
-    concepts: ["Gauss's law", "field lines", "equipotentials", "KaTeX"] },
-  { title: "Damped Oscillator — Phase & Sound", subject: "physics", tier: 1, img: "example-blueprint-osc.png",
-    href: "../examples/damped-oscillator-phase.html",
-    concepts: ["ζ regimes", "phase space", "Web Audio", "bento"] },
-  { title: "VSEPR Geometry Workbench", subject: "chemistry", tier: 2, img: "example-bauhaus-vsepr.png",
-    href: "../examples/vsepr-orbital-3d.html",
-    concepts: ["repulsion solver", "drag-a-lobe", "IBL studio", "Three.js"] },
-  { title: "Mass–Spring–Damper", subject: "physics", tier: 1, img: "../docs/demos/damped-oscillator.png",
-    href: "../visual-labs/physics/mass-spring-damper.html",
-    concepts: ["Hooke's law", "strobe ghosts", "export card"] },
-  { title: "Damped Pendulum", subject: "physics", tier: 2, img: "../docs/demos/vsepr-3d.png",
-    href: "../visual-labs/physics/damped-pendulum.html",
-    concepts: ["energy halo", "IBL bob", "ζ challenge"] },
+  { title: "Projectile on an Inclined Plane", cat: "ncert", tier: 1, img: "example-blueprint-osc.png",
+    href: "../examples/projectile-incline-jee.html", vault: true, turns: 4,
+    concepts: ["JEE", "rotated axes", "α* = 45°−β/2"] },
+  { title: "Refraction, Prism & TIR", cat: "ncert", tier: 1, img: "example-swiss-coulomb.png",
+    href: "../examples/snells-prism-tir-ncert.html", vault: true, turns: 4,
+    concepts: ["Snell's law", "θc", "dispersion"] },
+  { title: "Nernst Electrochemistry", cat: "neet", tier: 1, img: "example-swiss-coulomb.png",
+    href: "../examples/nernst-electrochemistry.html", vault: true, turns: 4,
+    concepts: ["galvanic cell", "E = E° − 0.0591/n·logQ"] },
+  { title: "Cardiac Cycle & Lead-II ECG", cat: "neet", tier: 1, img: "example-blueprint-osc.png",
+    href: "../examples/cardiac-cycle-ecg.html", vault: true, turns: 4,
+    concepts: ["Wiggers", "lub-dub audio", "BPM scrub"] },
+  { title: "Coulomb Field Lab", cat: "ncert", tier: 1, img: "example-swiss-coulomb.png",
+    href: "../examples/coulomb-field-lab.html", vault: true, turns: 4,
+    concepts: ["Gauss's law", "draggable survey sphere"] },
+  { title: "Damped Oscillator — Phase & Sound", cat: "ncert", tier: 1, img: "example-blueprint-osc.png",
+    href: "../examples/damped-oscillator-phase.html", vault: true, turns: 4,
+    concepts: ["ζ regimes", "phase space", "Web Audio"] },
+  { title: "Neural Backpropagation", cat: "csml", tier: 1, img: "example-bauhaus-vsepr.png",
+    href: "../examples/neural-backprop-lab.html", vault: true, turns: 4,
+    concepts: ["chain rule", "vanishing gradients", "real matmuls"] },
+  { title: "RL Gridworld & Bellman", cat: "csml", tier: 1, img: "example-bauhaus-vsepr.png",
+    href: "../examples/rl-gridworld-bellman.html", vault: true, turns: 4,
+    concepts: ["value iteration", "ε-greedy", "γ trap"] },
+  { title: "Beam Bending — SFD & BMD", cat: "eng", tier: 1, img: "example-bauhaus-vsepr.png",
+    href: "../examples/beam-bending-sfd-bmd.html", vault: true, turns: 4,
+    concepts: ["zero-shear M_max", "elastic line", "statics"] },
+  { title: "VSEPR Geometry Workbench", cat: "neet", tier: 2, img: "example-bauhaus-vsepr.png",
+    href: "../examples/vsepr-orbital-3d.html", vault: true, turns: 4,
+    concepts: ["repulsion solver", "IBL studio", "Three.js"] },
 ];
-const subjects = ["all", ...new Set(LABS.map(l => l.subject))];
+const CATS = [["all", "All (10)"], ["ncert", "NCERT & JEE Physics"], ["neet", "NEET Chem & Bio"],
+              ["csml", "CS · ML & RL"], ["eng", "Core Engineering"]];
 let active = "all";
 function render(){
-  document.getElementById("filters").innerHTML = subjects.map(s =>
-    `<button class="f ${s===active?"on":""}" data-s="${s}">${s}</button>`).join("");
+  document.getElementById("filters").innerHTML = CATS.map(([k, label]) =>
+    `<button class="f ${k===active?"on":""}" data-s="${k}">${label}</button>`).join("");
   document.getElementById("grid").innerHTML = LABS
-    .filter(l => active === "all" || l.subject === active)
+    .filter(l => active === "all" || l.cat === active)
     .map(l => `
       <a class="card" href="${l.href}" target="_blank" rel="noopener">
         <img src="${l.img}" alt="${l.title}" loading="lazy">
         <div class="body">
           <h3>${l.title}</h3>
           <div class="meta">
-            <span class="tag2">${l.subject}</span>
             <span class="tag2 ${l.tier === 2 ? "t2" : ""}">tier ${l.tier}</span>
+            ${l.vault ? `<span class="tag2">✦ vault</span>` : ""}
+            <span class="tag2">◀▶ ${l.turns} turns</span>
             ${l.concepts.slice(0,2).map(c => `<span class="tag2">${c}</span>`).join("")}
           </div>
           <div class="launch">Launch fullscreen lab ↗</div>
@@ -373,6 +390,63 @@ document.addEventListener("click", e => {
   if (b){ active = b.dataset.s; render(); }
 });
 render();
+
+/* ---- Persona Explorer (Who are you?) ---- */
+const PERSONAS = [
+  { k: "ncert", label: "NCERT Class 11–12", tag: "NCERT & JEE Physics",
+    hook: "Gravity splits at the slope: g·sinβ pulls you back, g·cosβ presses you in — 'sine rides the slope'.",
+    turns: "T1 FBD → T2 gravity decomposition → T3 range formula → T4 α* = 45°−β/2 edge case",
+    trap: "Flat-ground 45° optimum fails on inclines." },
+  { k: "jee", label: "JEE Advanced", tag: "NCERT & JEE Physics",
+    hook: "Projectile on an incline couples projectile motion with rotated axes — symmetry shortcuts decide in 20 seconds.",
+    turns: "T1 rotated axes → T2 components → T3 R = 2v₀²sinα·cos(α+β)/g·cos²β → T4 limiting case β→0",
+    trap: "Using v = ωr with degrees, or forgetting rolling constraint a = αR." },
+  { k: "neet", label: "NEET Bio/Chem", tag: "NEET Chem & Bio",
+    hook: "S1 = AV valves slam shut (systole starts), S2 = semilunar snap (ends) — you can HEAR the Wiggers diagram.",
+    turns: "T1 chambers → T2 pressures → T3 ECG waves → T4 sounds & tachycardia",
+    trap: "T wave is ventricular repolarization — atrial repol hides inside QRS." },
+  { k: "csml", label: "CS · ML & RL", tag: "CS · ML & RL",
+    hook: "Every arrow in the network is a real Float32 weight; the amber pulse is the actual chain rule, not a decoration.",
+    turns: "T1 data → T2 forward → T3 backward ∂L/∂w → T4 η divergence & vanishing gradients",
+    trap: "Loss oscillating = η too high (not 'slow learning'). γ=1 with cliffs never converges." },
+  { k: "eng", label: "Core Engineering", tag: "Core Engineering",
+    hook: "Shear tells the story, moment sums the chapters — the yellow flag marks M_max where V crosses zero.",
+    turns: "T1 loads → T2 reactions ΣM/ΣF → T3 SFD walk → T4 BMD + zero-shear peak",
+    trap: "BMD peak is NOT under the biggest load — it's at the zero-shear crossing." },
+];
+function renderPersonas(){
+  const el = document.getElementById("personaBody");
+  if (!el) return;
+  const p = PERSONAS.find(x => x.k === personaActive) || PERSONAS[0];
+  el.innerHTML = `
+    <span class="tag2" style="background:rgba(242,183,5,0.12);color:#B8860B">${p.tag}</span>
+    <h3>${p.label}</h3>
+    <p><b>Layman bridge.</b> ${p.hook}</p>
+    <p><b>Turn-by-turn sync.</b> <span class="mono">${p.turns}</span></p>
+    <p><b>Exam trap.</b> <span style="color:#E6311D">${p.trap}</span></p>`;
+}
+let personaActive = "ncert";
+document.addEventListener("click", e => {
+  const b = e.target.closest(".pp");
+  if (b){ personaActive = b.dataset.k;
+    document.querySelectorAll(".pp").forEach(x => x.classList.toggle("on", x === b));
+    renderPersonas(); }
+});
+/* inject persona section before Act III if hero exists */
+const versus = document.getElementById("versus");
+if (versus){
+  const sec = document.createElement("section");
+  sec.id = "persona"; sec.style.cssText = "background:#F7F6F2;padding:12vh 7vw";
+  sec.innerHTML = `
+    <h2 style="font-size:clamp(30px,4vw,52px);letter-spacing:-0.02em;margin-bottom:8px">Who are you?</h2>
+    <p class="mono" style="color:#6B6862;margin-bottom:5vh">every persona reshapes intuition, turns & traps — same lab, different mentor</p>
+    <div id="personaPills" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px">
+      ${PERSONAS.map((p,i) => `<button class="pill pp ${i===0?"on":""}" data-k="${p.k}" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:9px 16px">${p.label}</button>`).join("")}
+    </div>
+    <div id="personaBody" class="glass" style="padding:26px 30px;max-width:720px;font-size:14.5px;line-height:1.7"></div>`;
+  versus.parentElement.insertBefore(sec, versus);
+  renderPersonas();
+}
 </script>
 </body>
 </html>

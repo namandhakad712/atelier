@@ -87,8 +87,86 @@ const DEMOS = [
       await orbit(page, "#stage canvas", 4);
     },
   },
+  {
+    name: "projectile-incline",
+    file: "examples/projectile-incline-jee.html",
+    async play(page) {
+      await dragBy(page, "#cv", 0.22, 0.75, 60, -40, 8);
+      await page.click('.pill[data-p="jee"]');
+      await page.waitForTimeout(800);
+      await dragBy(page, "#cv", 0.30, 0.72, -30, 20, 8);
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "snells-tir",
+    file: "examples/snells-prism-tir-ncert.html",
+    async play(page) {
+      await dragBy(page, "#cv", 0.30, 0.30, 60, 60, 12);
+      await page.waitForTimeout(600);
+      await page.click('.pill[data-p="prism"]');
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "backprop",
+    file: "examples/neural-backprop-lab.html",
+    async play(page) {
+      await page.click("#train");
+      await page.waitForTimeout(2600);
+      await setSlider(page, "#sLr", 0.82);
+      await page.waitForTimeout(1600);
+      await page.click("#train");
+    },
+  },
+  {
+    name: "gridworld",
+    file: "examples/rl-gridworld-bellman.html",
+    async play(page) {
+      await page.click("#runVI");
+      await page.waitForTimeout(2400);
+      await page.click("#runEp");
+      await page.waitForTimeout(2200);
+      await page.click("#runEp");
+    },
+  },
+  {
+    name: "beam-sfd-bmd",
+    file: "examples/beam-bending-sfd-bmd.html",
+    async play(page) {
+      await dragBy(page, "#cv", 0.34, 0.24, 140, 0, 10);
+      await page.waitForTimeout(700);
+      await page.click('.pill[data-p="cant"]');
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "nernst",
+    file: "examples/nernst-electrochemistry.html",
+    async play(page) {
+      const sliders = await page.locator('input[type="range"]').all();
+      if (sliders.length >= 2){
+        await sliders[1].evaluate(el => { el.value = el.min; el.dispatchEvent(new Event("input", {bubbles:true})); });
+        await page.waitForTimeout(1600);
+        await sliders[1].evaluate(el => { el.value = el.max; el.dispatchEvent(new Event("input", {bubbles:true})); });
+        await page.waitForTimeout(1400);
+      }
+    },
+  },
+  {
+    name: "cardiac",
+    file: "examples/cardiac-cycle-ecg.html",
+    async play(page) {
+      const sliders = await page.locator('input[type="range"]').all();
+      if (sliders.length){
+        await sliders[0].evaluate(el => { el.value = el.max * 0.85; el.dispatchEvent(new Event("input", {bubbles:true})); });
+        await page.waitForTimeout(2400);
+        await sliders[0].evaluate(el => { el.value = el.max * 0.3; el.dispatchEvent(new Event("input", {bubbles:true})); });
+        await page.waitForTimeout(1800);
+      }
+    },
+  },
 ];
-
 const W = 880, H = 550, FPS = 15, DUR_S = 8, FRAMES = FPS * DUR_S;
 
 async function dragBy(page, selector, fx, fy, dx, dy, steps) {

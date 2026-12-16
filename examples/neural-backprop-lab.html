@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Network Backpropagation — CS/ML Lab | atelier</title>
+<!-- Art Direction: Obsidian Telemetry (#101314, phosphor mint/amber/ice emissive for DATA only,
+     JetBrains Mono). Real Float32 MLP forward+backward, decision heatmap, gradient pulses. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --obsidian:#101314; --panel:rgba(255,255,255,0.05); --line:rgba(255,255,255,0.10);
+    --ink:#D7DDE4; --soft:#7C8894; --mint:#7CE8B5; --amber:#FFB454; --ice:#9BD1FF; --red:#FF6B5B;
+    --font-m:"JetBrains Mono",Consolas,monospace;
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:var(--font-m);background:var(--obsidian);color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #cv{cursor:grab}
+  #cv:active{cursor:grabbing}
+  .glass{background:var(--panel);backdrop-filter:blur(16px) saturate(160%);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 12px 32px -8px rgba(0,0,0,0.6)}
+  #hud{position:fixed;top:16px;left:16px;width:252px;padding:12px 14px;font-size:12px}
+  #hud h1{font-size:14px;font-weight:700;color:var(--mint);margin-bottom:2px}
+  #hud .sub{color:var(--soft);font-size:10.5px;margin-bottom:8px}
+  .ctl{display:flex;align-items:center;gap:7px;margin:5px 0}
+  .ctl label{width:64px;color:var(--soft);font-size:11px}
+  .ctl .val{width:52px;text-align:right;font:600 11px var(--font-m);font-variant-numeric:tabular-nums}
+  input[type="range"]{-webkit-appearance:none;appearance:none;flex:1;height:20px;background:transparent;cursor:ew-resize}
+  input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--mint) var(--pct,50%),rgba(255,255,255,0.14) var(--pct,50%));
+    box-shadow:inset 0 1px 1px rgba(0,0,0,0.5)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;
+    border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 18%,#1A2124 60%);
+    border:1.5px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,0.6),inset 0 1px 1px rgba(255,255,255,0.2)}
+  input[type="range"]::-moz-range-track{height:5px;border-radius:3px;background:rgba(255,255,255,0.14)}
+  input[type="range"]::-moz-range-progress{height:5px;border-radius:3px;background:var(--mint)}
+  input[type="range"]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#1A2124;border:1.5px solid var(--ink)}
+  .pills{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);background:rgba(255,255,255,0.03);border-radius:999px;
+    padding:4px 10px;font:600 10.5px var(--font-m);cursor:pointer;color:var(--ink);
+    transition:transform .18s cubic-bezier(0.22,1,0.36,1)}
+  .pill:hover{transform:translateY(-1px);border-color:var(--mint)}
+  .pill.on{background:var(--mint);color:#101314;border-color:var(--mint)}
+  #challenge{position:fixed;top:16px;left:50%;transform:translateX(-50%);max-width:46%;padding:6px 16px;
+    border-radius:999px;font-size:12px;text-align:center;background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(16px);border:1px solid rgba(124,232,181,0.35);color:var(--mint);transition:all .3s}
+  #challenge.done{border-color:rgba(255,180,84,0.5);color:var(--amber)}
+  #regime{position:fixed;top:56px;right:16px;padding:5px 12px;border-radius:999px;font:600 11.5px var(--font-m);
+    color:var(--red);border:1px solid rgba(255,107,91,0.4);opacity:0;transition:opacity .3s;pointer-events:none}
+  #turnbar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+    padding:8px 12px;max-width:min(800px,76vw);font-size:12px}
+  #caption{line-height:1.35;font-size:12px}
+  #exportBtn{position:fixed;top:16px;right:16px}
+  #vaultTab{position:fixed;right:0;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;
+    padding:12px 6px;border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;
+    background:rgba(255,255,255,0.05);backdrop-filter:blur(16px);cursor:pointer;
+    font:600 11.5px var(--font-m);letter-spacing:.06em;z-index:8}
+  #vault{position:fixed;top:0;right:0;height:100%;width:min(360px,92vw);z-index:9;
+    background:rgba(16,19,20,0.97);backdrop-filter:blur(16px) saturate(160%);
+    border-left:1px solid var(--line);box-shadow:-14px 0 40px -18px rgba(0,0,0,0.7);
+    transform:translateX(105%);transition:transform .32s cubic-bezier(0.22,1,0.36,1);
+    display:flex;flex-direction:column;font-size:12.5px}
+  #vault.open{transform:none}
+  #vault .head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+  #vault .head b{font-size:15px;color:var(--mint)}
+  #vault .tabs{display:flex;gap:4px;padding:0 12px 8px}
+  #vault .tab{flex:1;padding:6px 4px;border:1px solid var(--line);border-radius:8px;cursor:pointer;
+    font:600 10.5px var(--font-m);text-align:center;background:transparent;color:var(--ink)}
+  #vault .tab.on{background:var(--mint);color:#101314;border-color:var(--mint)}
+  #vault .body{flex:1;overflow-y:auto;padding:6px 16px 20px;line-height:1.55;color:var(--ink)}
+  #vault .body p{margin-bottom:10px}
+  #vault .body button{display:inline-block;margin:4px 4px 8px 0;padding:6px 10px;border-radius:8px;
+    border:1px solid var(--ink);background:transparent;cursor:pointer;font:600 11px var(--font-m);color:var(--ink)}
+  #vault .body button:hover{background:var(--mint);color:#101314}
+  #vault .fb{color:var(--mint);font-size:11.5px;min-height:16px}
+  #vault .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--ink);flex:none}
+  #closeVault{background:none;border:none;font-size:18px;cursor:pointer;color:var(--soft)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="challenge">Challenge · find the learning rate that makes the loss diverge</div>
+<button id="exportBtn" class="pill">⤓ Export card</button>
+<div id="regime"></div>
+<div id="hud" class="glass">
+  <h1>Backprop Lab</h1>
+  <div class="sub">CS · ML · Obsidian Telemetry · 04</div>
+  <div class="ctl"><label>η (rate)</label><input id="sLr" type="range" min="0" max="100" step="0.5" value="30"><span class="val" id="vLr">0.30</span></div>
+  <div class="ctl"><label>steps/s</label><input id="sSps" type="range" min="5" max="120" step="5" value="40"><span class="val" id="vSps">40</span></div>
+  <div class="pills">
+    <div class="pill" data-a="tanh" class="on">tanh</div>
+    <div class="pill" data-a="relu">ReLU</div>
+    <div class="pill" data-a="sigmoid">sigmoid</div>
+  </div>
+  <div class="pills">
+    <div class="pill" data-p="xor">XOR easy</div>
+    <div class="pill" data-p="spiral">Spiral hard</div>
+    <div class="pill" data-p="vanish">Vanishing trap</div>
+  </div>
+  <div class="pills">
+    <div class="pill" id="train">▶ Train</div>
+    <div class="pill" id="step1">Step ×1</div>
+    <div class="pill" id="resetW">↺ Weights</div>
+  </div>
+</div>
+<div id="turnbar" class="glass">
+  <button class="pill" id="tPrev">◀</button>
+  <span id="turnLbl" class="mono num">Turn 1/4</span>
+  <button class="pill" id="tNext">▶</button>
+  <span id="caption"></span>
+</div>
+<button id="vaultTab">Study Vault ✦</button>
+<aside id="vault" aria-label="Study Vault">
+  <div class="head"><b>Study Vault ✦</b><button id="closeVault">×</button></div>
+  <div class="tabs"><div class="tab on" data-t="trap">Trap</div><div class="tab" data-t="dec">Decoder</div><div class="tab" data-t="rec">Recall</div></div>
+  <div class="body" id="vaultBody"></div>
+</aside>
+
+<script>
+"use strict";
+/* ================= DATA ================= */
+function makeXOR(seed){
+  const rng = mulberry(seed); const pts = [];
+  for (let i = 0; i < 120; i++){
+    const cx = rng() < 0.5 ? -1 : 1, cy = rng() < 0.5 ? -1 : 1;
+    pts.push({ x: cx * (0.5 + rng() * 0.45), y: cy * (0.5 + rng() * 0.45), l: cx * cy > 0 ? 1 : 0 });
+  }
+  return pts;
+}
+function makeSpiral(seed){
+  const rng = mulberry(seed); const pts = [];
+  for (let c = 0; c < 2; c++)
+    for (let i = 0; i < 90; i++){
+      const r = 0.12 + 0.75 * i / 90, th = i / 90 * 3.2 * Math.PI + c * Math.PI + (rng()-0.5) * 0.35;
+      pts.push({ x: r * Math.cos(th), y: r * Math.sin(th), l: c });
+    }
+  return pts;
+}
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ================= MLP 2-16-16-1 (real, Float32) ================= */
+const LAYERS = [2, 16, 16, 1];
+let W, B, act = "tanh", data = makeXOR(42), seedRng = mulberry(7);
+function xavier(fin, fout){ const s = Math.sqrt(2 / (fin + fout)); return (rng) => (rng() * 2 - 1) * s * 2; }
+function resetW(){
+  seedRng = mulberry(7);
+  W = []; B = [];
+  for (let l = 1; l < LAYERS.length; l++){
+    const w = new Float32Array(LAYERS[l] * LAYERS[l-1]);
+    for (let i = 0; i < w.length; i++) w[i] = xavier(LAYERS[l-1], LAYERS[l])(seedRng);
+    W.push(w);
+    B.push(new Float32Array(LAYERS[l]).map(() => 0));
+  }
+  if (lossHist.length > 10) ghostHist = lossHist.slice();
+  lossHist = []; step = 0;
+}
+function actF(x){ return act === "relu" ? Math.max(0, x) : Math.tanh(x); }
+function actD(x){ return act === "relu" ? (x > 0 ? 1 : 0) : 1 - Math.tanh(x) ** 2; }
+const sig = x => 1 / (1 + Math.exp(-x));
+const sane = v => Number.isFinite(v) ? v : 0;
+function forward(x1, x2){
+  const A = [new Float32Array([x1, x2])], Z = [null];
+  for (let l = 1; l < LAYERS.length; l++){
+    const zin = A[l-1], z = new Float32Array(LAYERS[l]);
+    for (let j = 0; j < LAYERS[l]; j++){
+      let s = B[l-1][j];
+      for (let i = 0; i < LAYERS[l-1]; i++) s += W[l-1][j * LAYERS[l-1] + i] * zin[i];
+      z[j] = s;
+    }
+    Z.push(z);
+    A.push(l === LAYERS.length - 1 ? new Float32Array([sig(z[0])]) : Float32Array.from(z, actF));
+  }
+  /* clamp runaway values so visualization never sees NaN */
+  for (let l = 1; l < LAYERS.length; l++)
+    for (let j = 0; j < A[l].length; j++) A[l][j] = sane(A[l][j]);
+  return { A, Z };
+}
+function trainStep(){
+  let gL = 0;
+  /* accumulate full-batch gradients */
+  const gW = W.map(w => new Float32Array(w.length));
+  const gB = B.map(b => new Float32Array(b.length));
+  let loss = 0, correct = 0;
+  for (const p of data){
+    const { A, Z } = forward(p.x, p.y);
+    const y = A[A.length - 1][0];
+    const py = p.l;
+    loss += -(py * Math.log(y + 1e-9) + (1 - py) * Math.log(1 - y + 1e-9));
+    if ((y > 0.5 ? 1 : 0) === py) correct++;
+    /* backward — output layer */
+    let delta = new Float32Array([y - py]);                  // dL/dz for sigmoid+BCE
+    /* hidden layers */
+    for (let l = LAYERS.length - 1; l >= 1; l--){
+      const aIn = A[l-1];
+      for (let j = 0; j < delta.length; j++){
+        gB[l-1][j] += delta[j];
+        for (let i = 0; i < aIn.length; i++) gW[l-1][j * aIn.length + i] += delta[j] * aIn[i];
+      }
+      if (l > 1){
+        const nd = new Float32Array(LAYERS[l-1]);
+        for (let i = 0; i < LAYERS[l-1]; i++){
+          let s = 0;
+          for (let j = 0; j < delta.length; j++) s += W[l-1][j * LAYERS[l-1] + i] * delta[j];
+          nd[i] = s * actD(Z[l-1][i]);
+        }
+        delta = nd;
+      }
+    }
+  }
+  /* record mean |grad| per layer (vanishing-gradient honesty) */
+  gradNorms = gW.map(g => { let s = 0; for (const v of g) s += Math.abs(v); return s / g.length / data.length; });
+  /* SGD update */
+  const lr = state.lr;
+  for (let l = 0; l < W.length; l++)
+    for (let i = 0; i < W[l].length; i++) W[l][i] -= lr * gW[l][i] / data.length;
+  for (let l = 0; l < B.length; l++)
+    for (let i = 0; i < B[l].length; i++) B[l][i] -= lr * gB[l][i] / data.length;
+  step++;
+  loss /= data.length;
+  lossHist.push(loss); if (lossHist.length > 300) lossHist.shift();
+  accuracy = correct / data.length;
+  return loss;
+}
+
+/* ================= STATE ================= */
+const state = {
+  lr: 0.3, sps: 40, training: false,
+  turn: 1, challengeDone: false, regimeText: "",
+  drag: null, hoverW: null,
+};
+let lossHist = [], ghostHist = [], step = 0, accuracy = 0, gradNorms = [0, 0, 0];
+let heatCache = null, heatStep = -100;
+resetW();
+
+/* ================= CANVAS ================= */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let VW = 0, Hh = 0, grainPattern = null;
+const grain = document.createElement("canvas"); grain.width = grain.height = 90;
+{ const g = grain.getContext("2d");
+  for (let i = 0; i < 360; i++){
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? "160,180,210" : "255,255,255"},${(Math.random()*0.5+0.1).toFixed(2)})`;
+    g.fillRect(Math.random()*90, Math.random()*90, 1, 1);
+  }
+}
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  VW = innerWidth; Hh = innerHeight;
+  cv.width = VW * dpr; cv.height = Hh * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+/* layout regions */
+function regions(){
+  const dW = Math.min(420, VW * 0.34);
+  return {
+    data: { x: 16, y: 90, w: dW, h: Hh - 300 },
+    net:  { x: dW + 44, y: 90, w: VW - dW - 76, h: Hh - 300 },
+    loss: { x: 16, y: Hh - 190, w: VW - 32, h: 130 },
+  };
+}
+/* data-plane coords: world [-1.3, 1.3] */
+function w2px(R, x, y){
+  return [R.x + (x + 1.3) / 2.6 * R.w, R.y + (1.3 - y) / 2.6 * R.h];
+}
+
+/* ================= INTERACTION ================= */
+function evPt(e){ const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener("pointerdown", e => {
+  const p = evPt(e), R = regions();
+  /* drag inside data plane = add point */
+  if (p.x > R.data.x && p.x < R.data.x + R.data.w && p.y > R.data.y && p.y < R.data.y + R.data.h){
+    const wx = (p.x - R.data.x) / R.w * 2.6 - 1.3;
+    const wy = 1.3 - (p.y - R.data.y) / R.h * 2.6;
+    data.push({ x: wx, y: wy, l: wx * wy > 0 ? 1 : 0 });
+    state.drag = "data";
+    cv.setPointerCapture(e.pointerId);
+  }
+});
+cv.addEventListener("pointerup", e => {
+  if (!state.drag) return;
+  state.drag = null;
+  try{ cv.releasePointerCapture(e.pointerId); }catch(_){}
+});
+
+/* ================= HUD ================= */
+const $ = id => document.getElementById(id);
+$("sLr").addEventListener("input", () => {
+  state.lr = Math.pow(10, +$("sLr").value / 100 * 3 - 3 + Math.log10(1));
+  /* map 0..100 → 0.001..2.0 log */
+  state.lr = Math.pow(10, -3 + (+$("sLr").value / 100) * 3.3);
+  $("vLr").textContent = state.lr.toFixed(state.lr < 0.01 ? 4 : 2);
+  $("sLr").style.setProperty("--pct", (+$("sLr").value) + "%");
+});
+$("sSps").addEventListener("input", () => {
+  state.sps = +$("sSps").value;
+  $("vSps").textContent = state.sps;
+  $("sSps").style.setProperty("--pct", (+$("sSps").value - 5) / 115 * 100 + "%");
+});
+$("sLr").style.setProperty("--pct","30%"); $("sSps").style.setProperty("--pct","30%");
+document.querySelectorAll(".pill[data-a]").forEach(p => p.addEventListener("click", () => {
+  act = p.dataset.a;
+  document.querySelectorAll(".pill[data-a]").forEach(x => x.classList.toggle("on", x === p));
+  resetW();
+}));
+const PRESETS = {
+  xor:    () => { data = makeXOR(42); act = "tanh"; state.lr = 0.3; },
+  spiral: () => { data = makeSpiral(9); act = "relu"; state.lr = 0.1; },
+  vanish: () => { data = makeXOR(42); act = "sigmoid"; state.lr = 0.5; },
+};
+document.querySelectorAll(".pill[data-p]").forEach(p => p.addEventListener("click", () => {
+  PRESETS[p.dataset.p](); resetW();
+  document.querySelectorAll(".pill[data-a]").forEach(x => x.classList.toggle("on", x.dataset.a === act));
+  $("vLr").textContent = state.lr.toFixed(2);
+}));
+$("train").addEventListener("click", () => {
+  state.training = !state.training;
+  $("train").textContent = state.training ? "⏸ Pause" : "▶ Train";
+});
+$("step1").addEventListener("click", () => trainStep());
+$("resetW").addEventListener("click", () => resetW());
+
+/* ================= TURNS ================= */
+const CAPTIONS = [
+  "Turn 1 · The data: two classes on a plane. The net must draw a curve between them.",
+  "Turn 2 · Forward pass: activations flow left→right; each node glows with its output.",
+  "Turn 3 · Backward pass: ∂L/∂w pulses right→left — each layer blames the previous times its slope.",
+  "Turn 4 · η regimes: too high → diverge; sigmoid deep → gradients vanish. Watch per-layer |∇|."
+];
+function setTurn(i){
+  state.turn = Math.max(1, Math.min(4, i));
+  $("turnLbl").textContent = "Turn " + state.turn + "/4";
+  $("caption").textContent = CAPTIONS[state.turn - 1];
+}
+$("tPrev").addEventListener("click", () => setTurn(state.turn - 1));
+$("tNext").addEventListener("click", () => setTurn(state.turn + 1));
+addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") setTurn(state.turn - 1);
+  if (e.key === "ArrowRight") setTurn(state.turn + 1);
+});
+
+/* ================= RENDER ================= */
+function draw(){
+  if (!VW || !Hh) return;                    // layout not ready — skip frame
+  const R = regions();
+  ctx.clearRect(0, 0, VW, Hh);
+
+  /* PASS 1 — obsidian + vignette + grain */
+  ctx.fillStyle = "#101314"; ctx.fillRect(0, 0, VW, Hh);
+  const vg = ctx.createRadialGradient(VW/2, Hh*0.35, 0, VW/2, Hh*0.35, Hh);
+  vg.addColorStop(0, "rgba(70,90,120,0.07)"); vg.addColorStop(1, "rgba(0,0,0,0.3)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, Hh);
+  if (!grainPattern) grainPattern = ctx.createPattern(grain, "repeat");
+  ctx.save(); ctx.globalAlpha = 0.05; ctx.fillStyle = grainPattern; ctx.fillRect(0,0,W,Hh); ctx.restore();
+
+  /* panel frames */
+  [R.data, R.net, R.loss].forEach(P => {
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
+    roundRect(ctx, P.x - 8, P.y - 8, P.w + 16, P.h + 16, 12); ctx.stroke();
+  });
+  ctx.fillStyle = "#7C8894"; ctx.font = "600 11px 'JetBrains Mono', monospace";
+  ctx.fillText("DATA · click to add points", R.data.x, R.data.y - 16);
+  ctx.fillText("NETWORK · activations + ∂L/∂w pulses", R.net.x, R.net.y - 16);
+  ctx.fillText("LOSS (BCE)", R.loss.x, R.loss.y - 16);
+
+  const turn = state.turn;
+
+  /* ---- decision heatmap (cached) ---- */
+  if (step - heatStep > 15 || !heatCache){
+    const Nq = 46;
+    heatCache = [];
+    for (let j = 0; j < Nq; j++)
+      for (let i = 0; i < Nq; i++){
+        const wx = i/(Nq-1)*2.6 - 1.3, wy = 1.3 - j/(Nq-1)*2.6;
+        const { A } = forward(wx, wy);
+        heatCache.push({ wx, wy, p: A[A.length-1][0] });
+      }
+    heatStep = step;
+  }
+  ctx.save(); ctx.globalAlpha = (turn === 1 || turn === 4) ? 0.9 : 0.4;
+  for (const q of heatCache){
+    const [px, py] = w2px(R.data, q.wx, q.wy);
+    const s = R.data.w / 46;
+    ctx.fillStyle = q.p > 0.5 ? `rgba(124,232,181,${(q.p - 0.5) * 0.5})` : `rgba(155,209,255,${(0.5 - q.p) * 0.5})`;
+    ctx.fillRect(px, py, s + 1, s + 1);
+  }
+  ctx.restore();
+  /* data points */
+  for (const p of data){
+    const [px, py] = w2px(R.data, p.x, p.y);
+    const { A } = forward(p.x, p.y);
+    const pred = A[A.length-1][0] > 0.5 ? 1 : 0;
+    const wrong = pred !== p.l;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, 7);
+    ctx.fillStyle = p.l ? "#7CE8B5" : "#9BD1FF";
+    ctx.fill();
+    if (wrong){ ctx.strokeStyle = "#FF6B5B"; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  /* ---- network diagram ---- */
+  const NR = R.net;
+  const layerX = l => NR.x + 30 + l / (LAYERS.length - 1) * (NR.w - 60);
+  const nodeY = (l, j) => {
+    const n = LAYERS[l], gap = NR.h / (n + 1);
+    return NR.y + gap * (j + 1);
+  };
+  /* edges */
+  for (let l = 1; l < LAYERS.length; l++){
+    const { A } = forward(0, 0);   // cheap activation context
+    for (let j = 0; j < LAYERS[l]; j++)
+      for (let i = 0; i < LAYERS[l-1]; i++){
+        const wv = W[l-1][j * LAYERS[l-1] + i];
+        const x1 = layerX(l-1), y1 = nodeY(l-1, i), x2 = layerX(l), y2 = nodeY(l, j);
+        ctx.strokeStyle = wv > 0 ? `rgba(124,232,181,${Math.min(0.8, Math.abs(wv)*0.9)})`
+                                 : `rgba(255,107,91,${Math.min(0.8, Math.abs(wv)*0.9)})`;
+        ctx.lineWidth = Math.min(2.4, 0.3 + Math.abs(wv) * 1.6);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+  }
+  /* nodes with live activations */
+  const probe = forward(data[0].x, data[0].y);
+  for (let l = 0; l < LAYERS.length; l++)
+    for (let j = 0; j < LAYERS[l]; j++){
+      const x = layerX(l), y = nodeY(l, j);
+      const a = Math.abs(probe.A[l][j]);
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8;
+      const ng = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, 9);
+      ng.addColorStop(0, "rgba(255,255,255,0.35)");
+      ng.addColorStop(0.5, l === 0 ? "#9BD1FF" : l === LAYERS.length-1 ? "#FFB454" : "#7CE8B5");
+      ng.addColorStop(1, "#101314");
+      ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(x, y, 8 + a * 3, 0, 7); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y, 8 + a * 3, 0, 7); ctx.stroke();
+    }
+  /* PASS 3 — gradient pulses right→left (turn 3/4 spotlight) */
+  if (turn >= 3 && state.training){
+    const t = performance.now() / 300 % 1;
+    for (let l = LAYERS.length - 1; l >= 1; l--){
+      const px = layerX(l) + (layerX(l-1) - layerX(l)) * t;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const gg = ctx.createRadialGradient(px, NR.y + NR.h/2, 0, px, NR.y + NR.h/2, 70);
+      gg.addColorStop(0, `rgba(255,180,84,${0.25 * (1 - t)})`); gg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gg; ctx.fillRect(px - 70, NR.y + NR.h/2 - 70, 140, 140); ctx.restore();
+    }
+  }
+
+  /* ---- loss curve ---- */
+  const LR = R.loss;
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.beginPath(); ctx.moveTo(LR.x, LR.y); ctx.lineTo(LR.x, LR.y + LR.h); ctx.stroke();
+  if (lossHist.length > 1){
+    const maxL = Math.max(...lossHist, 0.1), minL = Math.min(...lossHist, 0);
+    /* ghost trail: previous history run at 0.3 alpha (context layer) */
+    if (ghostHist.length > 1){
+      ctx.save(); ctx.globalAlpha = 0.3; ctx.strokeStyle = "#9BD1FF"; ctx.lineWidth = 1.5; ctx.beginPath();
+      ghostHist.forEach((v, i) => {
+        const x = LR.x + i / 299 * LR.w;
+        const y = LR.y + LR.h - (v - minL) / (maxL - minL + 1e-9) * LR.h;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke(); ctx.restore();
+    }
+    ctx.strokeStyle = "#FFB454"; ctx.lineWidth = 2; ctx.beginPath();
+    lossHist.forEach((v, i) => {
+      const x = LR.x + i / 299 * LR.w;
+      const y = LR.y + LR.h - (v - minL) / (maxL - minL + 1e-9) * LR.h;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#7C8894"; ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.fillText("step " + step, LR.x + 4, LR.y + LR.h - 4);
+  ctx.textAlign = "right";
+  ctx.fillText("loss " + (lossHist[lossHist.length-1] ?? 0).toFixed(4), LR.x + LR.w - 4, LR.y + LR.h - 4);
+  ctx.textAlign = "left";
+
+  /* per-layer |∇| bars (turn 4 spotlight) */
+  if (turn === 4){
+    const bx = VW - 380, by = 100;
+    ctx.fillStyle = "rgba(255,255,255,0.05)"; roundRect(ctx, bx - 12, by - 24, 360, 120, 12); ctx.fill();
+    ctx.fillStyle = "#7C8894"; ctx.font = "600 11px 'JetBrains Mono', monospace";
+    ctx.fillText("mean |∂L/∂w| per layer (log)", bx, by - 6);
+    gradNorms.forEach((gv, l) => {
+      const hgt = Math.min(60, Math.max(3, Math.log10(1 + gv) / -4 * 60 + 60));
+      const x = bx + l * 110 + 10, y = by + 78;
+      ctx.fillStyle = ["#9BD1FF", "#7CE8B5", "#FFB454"][l];
+      ctx.fillRect(x, y - hgt, 46, hgt);
+      ctx.fillStyle = "#7C8894"; ctx.font = "10px 'JetBrains Mono', monospace";
+      ctx.fillText("L" + (l+1) + " " + gv.toExponential(1), x, y + 14);
+    });
+  }
+
+  /* telemetry */
+  ctx.fillStyle = "#D7DDE4"; ctx.font = "600 12.5px 'JetBrains Mono', monospace";
+  ctx.fillText(`step ${step}  ·  loss ${(lossHist[lossHist.length-1] ?? 0).toFixed(4)}  ·  acc ${(accuracy*100).toFixed(1)}%  ·  η ${state.lr.toFixed(3)}`, 20, 60);
+
+  /* regime + challenge */
+  const l0 = lossHist[0] ?? 1;
+  state.regimeText = lossHist.length > 20 && lossHist[lossHist.length-1] > l0 * 3 ? "η too high — loss diverging" :
+    (act === "sigmoid" && gradNorms[0] < 1e-4 && step > 50 ? "vanishing gradients (sigmoid)" : "");
+  $("regime").textContent = state.regimeText;
+  $("regime").style.opacity = state.regimeText ? 1 : 0;
+  if (!state.challengeDone && lossHist.length > 15 && lossHist[lossHist.length-1] > l0 * 3){
+    state.challengeDone = true;
+    $("challenge").textContent = "Found it · η too high — the loss diverges instead of descending";
+    $("challenge").classList.add("done");
+  }
+}
+function roundRect(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+/* ================= STUDY VAULT ================= */
+const VAULT = {
+  trap: () => `
+    <p><b>Mnemonic.</b> “Forward thinks, backward blames — each layer passes the blame times its slope.”</p>
+    <p><b>Trap.</b> Loss oscillating or exploding is <b>η too high</b>, not “slow learning”. And sigmoid×deep
+    layers quietly kill gradients (|∂| ~ e⁻⁵).</p>
+    <button id="loadTrap">Load Trap on Canvas</button>
+    <div class="fb" id="trapFb"></div>`,
+  dec: () => `
+    <div class="row"><span class="sw" style="background:#7CE8B5"></span><b>activations</b> — node glow size</div>
+    <div class="row"><span class="sw" style="background:#FFB454"></span><b>∂L/∂w pulses</b> — amber waves (right→left)</div>
+    <div class="row"><span class="sw" style="background:#9BD1FF"></span><b>class 0</b> — blue points</div>
+    <div class="row"><span class="sw" style="background:#FF6B5B"></span><b>misclassified</b> — red ring</div>`,
+  rec: () => `
+    <p><b>Q1.</b> ReLU with negative-only pre-activations gives…</p>
+    <button data-q="q1" data-o="dead">dead units (∇ = 0)</button><button data-q="q1" data-o="big">huge gradients</button>
+    <div class="fb" id="fbq1"></div>
+    <p><b>Q2.</b> BCE + sigmoid output → dL/dz equals…</p>
+    <button data-q="q2" data-o="yp">y − p (clean!)</button><button data-q="q2" data-o="log">log terms</button>
+    <div class="fb" id="fbq2"></div>
+    <p><b>Q3.</b> η ×10 usually…</p>
+    <button data-q="q3" data-o="div">diverges or oscillates</button><button data-q="q3" data-o="10x">10× faster, same path</button>
+    <div class="fb" id="fbq3"></div>`
+};
+let vaultTab = "trap";
+function renderVault(){
+  $("vaultBody").innerHTML = VAULT[vaultTab]();
+  if (vaultTab === "trap"){
+    $("loadTrap").addEventListener("click", () => {
+      state.lr = 1.8; resetW();
+      $("sLr").value = 82; $("sLr").style.setProperty("--pct","82%");
+      $("vLr").textContent = "1.80";
+      $("trapFb").textContent = "η = 1.8 loaded. Hit Train and watch the loss climb instead of fall.";
+    });
+  } else if (vaultTab === "rec"){
+    $("vaultBody").querySelectorAll("button[data-q]").forEach(b => b.addEventListener("click", () => {
+      const q = b.dataset.q;
+      if (q === "q1"){ act = "relu"; resetW();
+        document.querySelectorAll(".pill[data-a]").forEach(x => x.classList.toggle("on", x.dataset.a === "relu"));
+        $("fbq1").textContent = "ReLU grad is 0 for x<0 — dead units stop learning entirely (watch L2 bar die)."; }
+      if (q === "q2"){ $("fbq2").textContent = "The neat y−p identity is why sigmoid+BCE is the classic pairing."; }
+      if (q === "q3"){ state.lr = 1.8; $("sLr").value = 82; $("sLr").style.setProperty("--pct","82%"); $("vLr").textContent = "1.80";
+        $("fbq3").textContent = "Run training — divergence, not acceleration."; }
+    }));
+  }
+}
+$("vaultTab").addEventListener("click", () => {
+  $("vault").classList.toggle("open");
+  if ($("vault").classList.contains("open")) renderVault();
+});
+$("closeVault").addEventListener("click", () => $("vault").classList.remove("open"));
+document.querySelectorAll("#vault .tab").forEach(t => t.addEventListener("click", () => {
+  vaultTab = t.dataset.t;
+  document.querySelectorAll("#vault .tab").forEach(x => x.classList.toggle("on", x === t));
+  renderVault();
+}));
+
+/* ================= EXPORT ================= */
+$("exportBtn").addEventListener("click", () => {
+  const card = document.createElement("canvas");
+  card.width = cv.width; card.height = cv.height + 120;
+  const c = card.getContext("2d");
+  c.fillStyle = "#101314"; c.fillRect(0, 0, card.width, card.height);
+  c.drawImage(cv, 0, 120);
+  c.fillStyle = "#7CE8B5"; c.font = "700 30px 'JetBrains Mono', monospace";
+  c.fillText("Neural Backprop — atelier", 36, 56);
+  c.fillStyle = "#9BD1FF"; c.font = "17px 'JetBrains Mono', monospace";
+  c.fillText(`loss ${(lossHist[lossHist.length-1] ?? 0).toFixed(4)} · acc ${(accuracy*100).toFixed(1)}% · η=${state.lr.toFixed(3)} · act=${act} · step ${step}`, 36, 94);
+  card.toBlob(b => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "atelier-lab-card.png"; a.click();
+    URL.revokeObjectURL(a.href); }, "image/png");
+});
+
+/* ================= LOOP ================= */
+let last = performance.now(), trainAcc = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last)/1000, 0.05);
+  last = now;
+  if (state.training){
+    trainAcc += dt * state.sps;
+    while (trainAcc >= 1){ trainStep(); trainAcc -= 1; }
+  } else trainAcc = 0;
+  draw();
+}
+setTurn(1);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
